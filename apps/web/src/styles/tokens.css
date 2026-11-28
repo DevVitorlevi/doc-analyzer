@@ -1,27 +1,28 @@
 @theme {
   /* Paleta obrigatória [U] */
-  --color-primary: #30a46c;
-  --color-surface: #fcfcfd;
-  --color-border: #d9d9e0;
-  --color-primary-soft: #5bb98b;
-  --color-error: #e5484d;
-  --color-success: #34c759;
+  --color-primary: #2447d6;
+  --color-surface: #f6f7f9;
+  --color-border: #dce0e8;
+  --color-primary-soft: #5b7be8;
+  --color-error: #c9282d;
+  --color-success: #1f8a4c;
 
   /* Cores adicionais extraídas dos frames */
   --color-surface-white: #ffffff;
-  --color-preview: #f9f9fb;
-  --color-control-secondary: #f0f0f3;
-  --color-text-primary: #1c2024;
-  --color-selection: #e6f4fe;
-  --color-text-secondary: #60646c;
-  --color-sidebar-text: #fbfefc;
-  --color-sidebar-text-secondary: #c4e8d1;
+  --color-preview: #f9fafc;
+  --color-control-secondary: #eef0f4;
+  --color-text-primary: #0e1726;
+  --color-selection: #e8edfc;
+  --color-text-secondary: #4b5565;
+  --color-sidebar-text: #f7f9ff;
+  --color-sidebar-text-secondary: #c9d3f5;
   --color-document-card: #f6f6f6;
+  --color-highlight: #ffd84d;
 }
 
 :root {
   /* Família tipográfica */
-  --font-family-ui: "Geist Variable", system-ui, sans-serif;
+  --font-display: "Newsreader Variable", Georgia, "Times New Roman", serif;
 
   /* Tipografia extraída dos frames */
   --font-size-page-title: 32px;
@@ -212,12 +213,12 @@
     var(--motion-ease-out) both;
   --animate-dialog-out: dialog-out var(--motion-duration-exit)
     var(--motion-ease-in) both;
-  --animate-menu-in: menu-in var(--motion-duration-enter)
-    var(--motion-ease-out) both;
-  --animate-menu-out: menu-out var(--motion-duration-exit)
-    var(--motion-ease-in) both;
-  --animate-fade-in: fade-in var(--motion-duration-enter)
-    var(--motion-ease-out) both;
+  --animate-menu-in: menu-in var(--motion-duration-enter) var(--motion-ease-out)
+    both;
+  --animate-menu-out: menu-out var(--motion-duration-exit) var(--motion-ease-in)
+    both;
+  --animate-fade-in: fade-in var(--motion-duration-enter) var(--motion-ease-out)
+    both;
 
   @keyframes overlay-in {
     from {
