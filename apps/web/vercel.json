@@ -2,23 +2,23 @@
   "rewrites": [
     {
       "source": "/health",
-      "destination": "https://doc-analyzerapi-production.up.railway.app/health"
+      "destination": "https://doc-analyzer-gcw8.onrender.com/health"
     },
     {
       "source": "/me",
-      "destination": "https://doc-analyzerapi-production.up.railway.app/me"
+      "destination": "https://doc-analyzer-gcw8.onrender.com/me"
     },
     {
       "source": "/auth/:path*",
-      "destination": "https://doc-analyzerapi-production.up.railway.app/auth/:path*"
+      "destination": "https://doc-analyzer-gcw8.onrender.com/auth/:path*"
     },
     {
       "source": "/documents",
-      "destination": "https://doc-analyzerapi-production.up.railway.app/documents"
+      "destination": "https://doc-analyzer-gcw8.onrender.com/documents"
     },
     {
       "source": "/documents/:path*",
-      "destination": "https://doc-analyzerapi-production.up.railway.app/documents/:path*"
+      "destination": "https://doc-analyzer-gcw8.onrender.com/documents/:path*"
     },
     {
       "source": "/(.*)",
