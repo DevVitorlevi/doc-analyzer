@@ -1,6 +1,6 @@
-# Jus Digital Document Analyzer
+# Doc Analyzer
 
-Aplicação web full-stack para autenticação com Google OAuth 2.0, envio e gerenciamento de documentos (`PDF`, `DOCX` e `TXT`), extração de texto e análise orientada por instruções do usuário utilizando Inteligência Artificial (`gpt-4o-mini`). A aplicação utiliza PostgreSQL para persistência, Backblaze B2 para armazenamento privado de arquivos e filas persistentes com workers para processamento assíncrono de análises e exclusões.
+Aplicação web full-stack para autenticação com Google OAuth 2.0, envio e gerenciamento de documentos (`PDF`, `DOCX` e `TXT`), extração de texto e análise orientada por instruções do usuário utilizando Inteligência Artificial (Google Gemini, `gemini-3.5-flash-lite`). A aplicação utiliza PostgreSQL para persistência, Backblaze B2 para armazenamento privado de arquivos e filas persistentes com workers para processamento assíncrono de análises e exclusões.
 
 ---
 
@@ -26,7 +26,7 @@ Aplicação web full-stack para autenticação com Google OAuth 2.0, envio e ger
 
 ## 1. Visão Geral
 
-O **Jus Digital Document Analyzer** é uma aplicação web desenvolvida para centralizar o envio, o gerenciamento e a análise de documentos com auxílio de Inteligência Artificial.
+O **Doc Analyzer** é uma aplicação web desenvolvida para centralizar o envio, o gerenciamento e a análise de documentos com auxílio de Inteligência Artificial.
 
 O usuário pode enviar documentos, informar uma instrução sobre o tipo de análise desejada e consultar o resultado posteriormente. O sistema mantém os documentos associados ao usuário autenticado, armazena os arquivos em um bucket privado e persiste os metadados e resultados no PostgreSQL.
 
@@ -37,14 +37,14 @@ O usuário pode enviar documentos, informar uma instrução sobre o tipo de aná
 - Upload de documentos nos formatos PDF, DOCX e TXT.
 - Validação de formato e tamanho dos arquivos.
 - Extração de texto dos documentos enviados.
-- Análise de conteúdo por meio da API da OpenAI.
+- Análise de conteúdo por meio de um provedor de IA configurável (Google Gemini por padrão).
 - Instruções personalizadas para orientar a análise.
 - Listagem e visualização dos documentos.
 - Pré-visualização da capa de arquivos PDF no cliente.
 - Reprocessamento de documentos com falha.
 - Exclusão individual e múltipla de documentos.
 - Fila persistente para processamento de análises e exclusões.
-- Processamento de análises em segundo plano, sem manter a requisição de upload ou retry aguardando a OpenAI.
+- Processamento de análises em segundo plano, sem manter a requisição de upload ou retry aguardando o provedor de IA.
 - Tentativas automáticas de exclusão em caso de falhas no armazenamento e reagendamento de falhas temporárias na análise.
 - Isolamento dos documentos por usuário.
 
@@ -58,14 +58,14 @@ O usuário pode enviar documentos, informar uma instrução sobre o tipo de aná
 | Estado remoto | TanStack Query |
 | Backend | Node.js, TypeScript, Fastify |
 | ORM | Prisma |
-| Banco de dados | PostgreSQL |
+| Banco de dados | PostgreSQL (Neon em produção) |
 | Armazenamento | Backblaze B2, API compatível com S3 |
 | Integração S3 | `@aws-sdk/client-s3` |
-| Inteligência Artificial | OpenAI API (`gpt-4o-mini`) |
+| Inteligência Artificial | Google Gemini API (`gemini-3.5-flash-lite`), via endpoint compatível com OpenAI |
 | Autenticação | Google OAuth 2.0 |
 | Testes | Vitest, React Testing Library, MSW e Playwright |
 | Frontend em produção | Vercel |
-| Backend em produção | Railway |
+| Backend em produção | Render |
 
 ---
 
@@ -80,7 +80,7 @@ A aplicação utiliza uma arquitetura dividida entre frontend, backend, banco de
 - **PostgreSQL**: persistência de usuários, documentos, resultados de análise e informações necessárias ao processamento das filas de análise e exclusão.
 - **Backblaze B2**: armazenamento privado dos arquivos enviados.
 - **Google OAuth 2.0**: autenticação dos usuários.
-- **OpenAI API**: análise do conteúdo extraído dos documentos.
+- **Google Gemini API**: análise do conteúdo extraído dos documentos, acessada por um endpoint compatível com a API da OpenAI.
 
 ### 2.2. Diagrama da arquitetura
 
@@ -91,7 +91,7 @@ flowchart LR
     A[Backend Fastify]
     DB[(PostgreSQL)]
     B2[(Backblaze B2)]
-    AI[OpenAI API]
+    AI[Gemini API]
     G[Google OAuth 2.0]
     Worker[Document Deletion Worker]
     AnalysisWorker[Document Analysis Worker]
@@ -118,8 +118,8 @@ flowchart LR
 4. O usuário seleciona um documento e informa o título e a instrução de análise.
 5. O frontend envia o arquivo à API por `multipart/form-data`.
 6. O backend valida o arquivo, armazena o objeto no Backblaze B2, persiste seus metadados e registra a análise na fila.
-7. A API retorna o documento com status `PROCESSING`, sem aguardar a extração de texto ou a resposta da OpenAI.
-8. O worker de análise recupera o arquivo, extrai o texto e solicita a análise à OpenAI.
+7. A API retorna o documento com status `PROCESSING`, sem aguardar a extração de texto ou a resposta do provedor de IA.
+8. O worker de análise recupera o arquivo, extrai o texto e solicita a análise ao provedor de IA.
 9. O resultado ou a falha do processamento é persistido, e o usuário pode consultar, reprocessar ou excluir o documento.
 
 ---
@@ -142,7 +142,7 @@ doc-analyzer/
 │   │   │   │   └── env.ts
 │   │   │   │
 │   │   │   ├── integrations/
-│   │   │   │   ├── openai/
+│   │   │   │   ├── ai/
 │   │   │   │   ├── storage/
 │   │   │   │   └── text-extraction/
 │   │   │   │
@@ -320,7 +320,7 @@ A prévia de PDF é gerada no navegador por meio do `pdfjs-dist`, sem necessidad
 - PostgreSQL.
 - AWS SDK para operações S3.
 - Integração com Google OAuth 2.0.
-- Integração com OpenAI API.
+- Integração com provedor de IA compatível com a API da OpenAI (Google Gemini por padrão).
 
 ### 5.2. Organização
 
@@ -349,7 +349,7 @@ Camada de comunicação com serviços externos:
 
 - `storage/`: armazenamento de objetos compatível com S3.
 - `text-extraction/`: extração de texto dos documentos.
-- `openai/`: análise de conteúdo utilizando a API da OpenAI.
+- `ai/`: análise de conteúdo por meio do provedor de IA configurado.
 
 **`src/repositories/`**
 
@@ -385,13 +385,37 @@ Formato padrão:
 }
 ```
 
+### 5.4. Provedor de IA
+
+A integração com o modelo de linguagem fica em `src/integrations/ai/` e é isolada atrás da interface `DocumentAnalyzer`. O restante do backend depende apenas dessa interface, então trocar de provedor não exige alterar a regra de negócio nem as filas.
+
+A implementação utiliza o SDK `openai` como cliente HTTP, apontando para um endpoint compatível com a API de chat completions. Por padrão o endpoint é o do Google Gemini (AI Studio), que oferece um plano gratuito adequado a projetos de demonstração.
+
+O provedor é definido apenas por variáveis de ambiente:
+
+| Variável | Valor padrão |
+|---|---|
+| `AI_BASE_URL` | `https://generativelanguage.googleapis.com/v1beta/openai/` |
+| `AI_MODEL` | `gemini-3.5-flash-lite` |
+| `AI_TIMEOUT_MS` | `60000` |
+
+Para usar outro provedor compatível (por exemplo, Groq ou OpenRouter), basta alterar `AI_BASE_URL`, `AI_MODEL` e `AI_API_KEY`.
+
+Pontos de atenção:
+
+- Os provedores de IA mudam e descontinuam modelos com frequência. Por isso o nome do modelo fica em variável de ambiente, e não no código.
+- O plano gratuito tem limite diário de requisições e pode retornar `429` (limite) ou `503` (alta demanda). Esses erros são mapeados para falhas de análise, e o usuário pode reprocessar o documento.
+- Em planos gratuitos, os dados enviados podem ser utilizados pelo provedor para melhoria dos serviços. Em ambiente de demonstração, evite enviar documentos sensíveis.
+
+O script `npm run smoke:ai -w apps/api` valida a configuração com uma chamada real ao provedor.
+
 ---
 
 ## 6. Banco de Dados e Persistência
 
 ### 6.1. Tecnologia
 
-O projeto utiliza PostgreSQL com Prisma ORM.
+O projeto utiliza PostgreSQL com Prisma ORM. Em desenvolvimento, o banco roda em Docker; em produção, utiliza o PostgreSQL gerenciado do Neon.
 
 O schema principal está em:
 
@@ -479,6 +503,8 @@ O `docker-compose.yml` disponibiliza dois serviços PostgreSQL:
 
 Os testes de integração devem utilizar exclusivamente o banco de testes.
 
+Em produção, a aplicação se conecta ao PostgreSQL do Neon pela variável `DATABASE_URL`. Como o plano gratuito do Neon suspende o banco após um período de inatividade, a primeira conexão após esse intervalo pode demorar. Se necessário, adicione `connect_timeout=30` à string de conexão.
+
 ---
 
 ## 7. Autenticação Google OAuth 2.0
@@ -503,7 +529,9 @@ Exemplos de callback:
 
 **Produção:**
 
-`https://doc-analyzerapi-production.up.railway.app/auth/google/callback`
+`https://doc-analyzer-delta.vercel.app/auth/google/callback`
+
+Em produção, o callback utiliza o domínio do frontend, pois as requisições de autenticação passam pelos rewrites da Vercel até a API. Assim, o cookie de estado do OAuth e o cookie de sessão pertencem ao mesmo domínio.
 
 ### 7.2. Fluxo de autenticação
 
@@ -736,7 +764,11 @@ A fila de exclusão exigiu alterações no schema Prisma:
 - Adiciona os campos de controle da fila.
 - Cria o índice utilizado na consulta das tarefas de exclusão.
 
-A migração deve ser aplicada em cada ambiente antes de executar a versão do backend que depende desses campos. A aplicação em produção deve ocorrer como parte do procedimento de deploy.
+A migração deve ser aplicada em cada ambiente antes de executar a versão do backend que depende desses campos. Em produção, aplique as migrações com:
+
+```bash
+npx prisma migrate deploy --schema=apps/api/prisma/schema.prisma
+```
 
 ### 9.9. Garantias e limitações da exclusão
 
@@ -748,14 +780,14 @@ A estratégia adotada prioriza consistência eventual: o registro permanece no b
 
 ### 9.10. Fila de análise e worker
 
-A análise de documentos também é executada por uma fila persistida no PostgreSQL. Assim, o upload e o retry não precisam aguardar a extração do texto nem a chamada à OpenAI para responder ao usuário.
+A análise de documentos também é executada por uma fila persistida no PostgreSQL. Assim, o upload e o retry não precisam aguardar a extração do texto nem a chamada ao provedor de IA para responder ao usuário.
 
 O fluxo funciona da seguinte maneira:
 
 1. Após validar e armazenar o arquivo, a API cria o registro do documento com status `PROCESSING` e agenda a análise.
 2. O endpoint de upload retorna `201` com o documento ainda em processamento.
 3. O worker identifica tarefas `PROCESSING` cujo horário de tentativa foi alcançado e cujo lease está ausente ou expirado.
-4. O worker recupera o arquivo no Backblaze B2, extrai o texto e solicita a análise à OpenAI.
+4. O worker recupera o arquivo no Backblaze B2, extrai o texto e solicita a análise ao provedor de IA.
 5. Em caso de sucesso, o resultado é salvo e o documento passa para `COMPLETED`.
 6. Em caso de falha definitiva de processamento, o documento passa para `FAILED` com as informações da falha.
 7. Falhas operacionais temporárias, como indisponibilidade ao recuperar o arquivo, são reagendadas para uma nova tentativa.
@@ -836,7 +868,7 @@ Validações:
 | `title` | 1 a 120 caracteres |
 | `instruction` | 1 a 2.000 caracteres |
 
-Após as validações, o backend armazena o arquivo, cria o registro e agenda a análise. A resposta inicial contém o documento com status `PROCESSING`; a extração de texto e a chamada à OpenAI acontecem posteriormente no worker.
+Após as validações, o backend armazena o arquivo, cria o registro e agenda a análise. A resposta inicial contém o documento com status `PROCESSING`; a extração de texto e a chamada ao provedor de IA acontecem posteriormente no worker.
 
 ### 10.4. Principais fluxos
 
@@ -883,7 +915,7 @@ Confirmação → chamadas sequenciais para `DELETE /documents/:id` → tratamen
 - Docker.
 - Docker Compose.
 - Credenciais do Google OAuth 2.0.
-- Chave da API da OpenAI.
+- Chave de API do Google AI Studio (plano gratuito) ou de outro provedor de IA compatível.
 - Credenciais de armazenamento do Backblaze B2 ou outro provedor S3-compatível.
 
 ### 11.2. Clonar o projeto
@@ -908,6 +940,8 @@ cp apps/web/.env.example apps/web/.env
 
 Preencha as variáveis necessárias de acordo com os exemplos e descrições da seção de variáveis de ambiente.
 
+Para gerar a chave de IA, acesse o Google AI Studio, abra a página de chaves de API e crie uma nova chave. Cole o valor em `AI_API_KEY`.
+
 Não versione arquivos `.env` reais.
 
 ### 11.5. Subir os bancos
@@ -931,7 +965,15 @@ npx prisma migrate dev --schema apps/api/prisma/schema.prisma
 
 O comando de migração aplica as migrações pendentes ao banco configurado em `DATABASE_URL`.
 
-### 11.7. Executar o backend
+### 11.7. Validar a integração com a IA (opcional)
+
+```bash
+npm run smoke:ai -w apps/api
+```
+
+O script faz uma chamada real ao provedor configurado e confirma que a análise retorna conteúdo.
+
+### 11.8. Executar o backend
 
 ```bash
 npm run dev
@@ -941,7 +983,7 @@ API:
 
 `http://localhost:3333`
 
-### 11.8. Executar o frontend
+### 11.9. Executar o frontend
 
 Em outro terminal:
 
@@ -953,7 +995,7 @@ Frontend:
 
 `http://localhost:5173`
 
-### 11.9. Configuração OAuth local
+### 11.10. Configuração OAuth local
 
 Para o login local, configure:
 
@@ -975,7 +1017,7 @@ Os valores abaixo são exemplos ilustrativos. Credenciais reais devem ser config
 |---|---|---|
 | `NODE_ENV` | Ambiente de execução | Sim |
 | `PORT` | Porta HTTP da API | Não |
-| `API_URL` | URL pública/base da API | Sim |
+| `API_URL` | URL pública/base da API (também identifica o emissor da sessão) | Sim |
 | `WEB_URL` | URL do frontend e origem autorizada | Sim |
 | `DATABASE_URL` | Conexão PostgreSQL principal | Sim |
 | `TEST_DATABASE_URL` | Banco exclusivo dos testes de integração | Para integração |
@@ -988,9 +1030,10 @@ Os valores abaixo são exemplos ilustrativos. Credenciais reais devem ser config
 | `S3_ACCESS_KEY_ID` | Identificador da chave S3 | Sim |
 | `S3_SECRET_ACCESS_KEY` | Segredo da chave S3 | Sim |
 | `S3_BUCKET` | Nome do bucket | Sim |
-| `OPENAI_API_KEY` | Chave da API OpenAI | Sim |
-| `OPENAI_MODEL` | Modelo de IA utilizado | Não |
-| `OPENAI_TIMEOUT_MS` | Timeout da chamada à OpenAI | Conforme configuração |
+| `AI_API_KEY` | Chave de API do provedor de IA | Sim |
+| `AI_BASE_URL` | Endpoint compatível com a API de chat completions | Não (padrão: Google Gemini) |
+| `AI_MODEL` | Modelo de IA utilizado | Não (padrão: `gemini-3.5-flash-lite`) |
+| `AI_TIMEOUT_MS` | Timeout da chamada ao provedor de IA | Não (padrão: `60000`) |
 | `MAX_FILE_SIZE_MB` | Limite de tamanho do arquivo | Não |
 | `MAX_TEXT_CHARS` | Limite de caracteres extraídos | Conforme configuração |
 
@@ -1001,7 +1044,9 @@ NODE_ENV=development
 PORT=3333
 API_URL=http://localhost:3333
 WEB_URL=http://localhost:5173
-OPENAI_MODEL=gpt-4o-mini
+AI_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/
+AI_MODEL=gemini-3.5-flash-lite
+AI_TIMEOUT_MS=60000
 MAX_FILE_SIZE_MB=10
 ```
 
@@ -1045,7 +1090,7 @@ npm run build -w apps/api
 npm run test:unit -w apps/api
 ```
 
-Os testes unitários validam serviços, regras de negócio, repositórios simulados, schemas e o processamento das filas de exclusão e análise.
+Os testes unitários validam serviços, regras de negócio, repositórios simulados, schemas, o cliente de IA e o processamento das filas de exclusão e análise.
 
 **Testes de integração**
 
@@ -1124,7 +1169,15 @@ Na validação realizada em 20/11/2026 para a implementação da exclusão resil
 | Total de testes do backend | 203 aprovados |
 | `git diff --check` | Sem erros |
 
-Os resultados acima representam a execução registrada para essa alteração, não uma garantia de que todas as suítes do projeto foram executadas novamente após qualquer mudança posterior.
+Na validação realizada em 28/11/2026 após a troca do provedor de IA:
+
+| Verificação | Resultado |
+|---|---|
+| Typecheck do backend | Aprovado |
+| Testes unitários do backend | 137 aprovados |
+| Smoke test da integração com a IA | Aprovado |
+
+Os resultados acima representam as execuções registradas para cada alteração, não uma garantia de que todas as suítes do projeto foram executadas novamente após qualquer mudança posterior.
 
 ---
 
@@ -1140,31 +1193,44 @@ O frontend é compilado como aplicação estática, com fallback de SPA configur
 
 `apps/web/vercel.json`
 
-A configuração de produção utiliza `VITE_API_URL` vazio e rewrites same-origin para encaminhar as requisições à API hospedada no Railway.
+A configuração de produção utiliza `VITE_API_URL` vazio e rewrites same-origin para encaminhar as requisições à API hospedada na Render.
 
 Esse modelo permite que o navegador se comunique com a API pelo domínio do frontend, facilitando o uso de cookies first-party.
 
-### 14.2. Backend — Railway
+### 14.2. Backend — Render
 
 A API está publicada em:
 
-`https://doc-analyzerapi-production.up.railway.app`
+`https://doc-analyzer-gcw8.onrender.com`
 
-Comandos de referência:
+Configuração do serviço:
 
-```bash
-npm run build -w apps/api
-npm run start -w apps/api
-```
+| Item | Valor |
+|---|---|
+| Build Command | `npm ci --include=dev && npm run build -w apps/api` |
+| Start Command | `npm run start` |
+
+O `--include=dev` é necessário porque a CLI do Prisma, usada no build para gerar o client, está nas dependências de desenvolvimento.
 
 O processo de inicialização do backend registra os workers de exclusão e análise, quando o ambiente permite seu funcionamento. Ambos são encerrados junto ao ciclo de vida da aplicação.
 
-### 14.3. Configurações de produção
+No plano gratuito da Render, o serviço hiberna após um período sem requisições, e o primeiro acesso depois disso pode levar cerca de um minuto. Enquanto o serviço está hibernado, os workers de análise e exclusão também ficam parados.
 
-As variáveis principais devem estar configuradas no ambiente do Railway:
+### 14.3. Banco de dados — Neon
+
+O PostgreSQL de produção é gerenciado pelo Neon. As migrações devem ser aplicadas antes de publicar uma versão que dependa de novos campos:
+
+```bash
+DATABASE_URL="<url-do-neon>" npx prisma migrate deploy --schema=apps/api/prisma/schema.prisma
+```
+
+No plano gratuito, o banco é suspenso após inatividade e acorda na primeira conexão.
+
+### 14.4. Configurações de produção
+
+As variáveis principais devem estar configuradas no ambiente da Render:
 
 - `NODE_ENV`
-- `PORT`
 - `API_URL`
 - `WEB_URL`
 - `DATABASE_URL`
@@ -1177,7 +1243,10 @@ As variáveis principais devem estar configuradas no ambiente do Railway:
 - `S3_ACCESS_KEY_ID`
 - `S3_SECRET_ACCESS_KEY`
 - `S3_BUCKET`
-- `OPENAI_API_KEY`
+- `AI_API_KEY`
+- `AI_MODEL`
+
+A Render define a porta automaticamente, portanto `PORT` não precisa ser configurada manualmente.
 
 O frontend deve possuir as configurações públicas necessárias para a comunicação com a API.
 
@@ -1201,7 +1270,7 @@ O frontend consulta `GET /me` para validar a sessão e recuperar os dados do usu
 
 ### 15.4. Proxy same-origin
 
-Os rewrites da Vercel encaminham as requisições para a API no Railway por meio do domínio do frontend.
+Os rewrites da Vercel encaminham as requisições para a API na Render por meio do domínio do frontend.
 
 Essa decisão reduz os problemas associados ao uso de cookies entre domínios distintos.
 
@@ -1211,13 +1280,19 @@ O Backblaze B2 foi escolhido por sua compatibilidade com a API S3 e pela possibi
 
 O bucket permanece privado, e o acesso temporário aos arquivos pode ocorrer por URLs pré-assinadas.
 
-### 15.6. Validação no frontend e backend
+### 15.6. Provedor de IA desacoplado e gratuito
+
+A análise é feita por um provedor de IA compatível com a API de chat completions, escolhido por ter plano gratuito, o que mantém o projeto sem custo recorrente.
+
+O provedor, o endpoint e o modelo são definidos por variáveis de ambiente e acessados por trás da interface `DocumentAnalyzer`. Isso permite trocar de provedor ou de modelo sem alterar regras de negócio, filas ou testes, o que é importante porque modelos são descontinuados com frequência.
+
+### 15.7. Validação no frontend e backend
 
 O frontend realiza validações preliminares para melhorar a experiência do usuário.
 
 O backend repete as validações e permanece como autoridade sobre as regras de negócio, impedindo que a segurança dependa exclusivamente do navegador.
 
-### 15.7. Exclusão assíncrona e persistente
+### 15.8. Exclusão assíncrona e persistente
 
 A exclusão utiliza uma fila persistida no PostgreSQL, em vez de depender exclusivamente de uma operação síncrona entre banco e storage.
 
@@ -1229,19 +1304,19 @@ A decisão permite:
 - Evitar que instâncias concorrentes processem a mesma tarefa simultaneamente.
 - Manter os documentos pendentes fora das consultas normais.
 
-### 15.8. Exclusão múltipla sequencial no frontend
+### 15.9. Exclusão múltipla sequencial no frontend
 
 A interface executa chamadas individuais de exclusão em sequência, em vez de utilizar um endpoint de lote.
 
 Isso permite tratar o resultado de cada documento individualmente e preservar na seleção os itens cuja solicitação não foi concluída.
 
-### 15.9. Tratamento centralizado de erros
+### 15.10. Tratamento centralizado de erros
 
 A API utiliza códigos estruturados para identificar falhas, e o frontend converte esses códigos em mensagens adequadas ao usuário.
 
 Essa abordagem evita depender de mensagens internas ou detalhes de implementação do servidor.
 
-### 15.10. Segurança de credenciais e dados
+### 15.11. Segurança de credenciais e dados
 
 - Segredos permanecem no backend.
 - Arquivos `.env` reais não devem ser versionados.
@@ -1250,3 +1325,4 @@ Essa abordagem evita depender de mensagens internas ou detalhes de implementaç�
 - Cookies de sessão não devem ser registrados em logs.
 - URLs pré-assinadas não devem ser armazenadas permanentemente.
 - Os endpoints de documentos devem respeitar o vínculo entre usuário e recurso.
+- Em planos gratuitos de IA, os dados enviados podem ser usados pelo provedor; evite documentos sensíveis em ambiente de demonstração.
