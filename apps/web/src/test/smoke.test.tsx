@@ -5,12 +5,12 @@ describe("infraestrutura de testes", () => {
   it("renderiza um componente React", () => {
     renderWithProviders(
       <main>
-        <h1>Jus Digital</h1>
+        <h1>Doc Analyzer</h1>
       </main>,
     );
 
     expect(
-      screen.getByRole("heading", { name: "Jus Digital" }),
+      screen.getByRole("heading", { name: "Doc Analyzer" }),
     ).toBeInTheDocument();
   });
 });

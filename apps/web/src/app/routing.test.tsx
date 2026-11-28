@@ -59,7 +59,7 @@ describe("roteamento e autenticação", () => {
     const { router } = renderAt("/app/documentos");
 
     expect(
-      await screen.findByRole("heading", { name: "Entrar" }),
+      await screen.findByRole("heading", { name: "Entenda seus documentos em minutos" }),
     ).toBeInTheDocument();
 
     expect(router.state.location.pathname).toBe("/login");
