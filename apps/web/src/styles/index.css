@@ -1,8 +1,46 @@
 @import "tailwindcss";
 @import "@fontsource-variable/geist";
+@import "@fontsource-variable/newsreader";
 @import "./tokens.css";
 
 body {
   background-color: var(--color-surface);
+  color: var(--color-text-primary);
   font-family: var(--font-family-ui);
+  -webkit-font-smoothing: antialiased;
+}
+
+@keyframes mark-sweep {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.doc-mark {
+  position: relative;
+  isolation: isolate;
+  background: transparent;
+  color: inherit;
+  white-space: nowrap;
+}
+
+.doc-mark::before {
+  content: "";
+  position: absolute;
+  inset: 0 -2px;
+  z-index: -1;
+  border-radius: 2px;
+  background: var(--color-highlight);
+  transform-origin: left center;
+  animation: mark-sweep var(--motion-duration-enter) var(--motion-ease-out) both;
+  animation-delay: var(--mark-delay, 0ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .doc-mark::before {
+    animation: none;
+  }
 }
