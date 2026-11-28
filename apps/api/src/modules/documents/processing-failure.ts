@@ -1,5 +1,5 @@
-import type { AiAnalysisErrorCode } from "@/integrations/openai/ai-analysis-error";
-import { AiAnalysisError } from "@/integrations/openai/ai-analysis-error";
+import type { AiAnalysisErrorCode } from "@/integrations/ai/ai-analysis-error";
+import { AiAnalysisError } from "@/integrations/ai/ai-analysis-error";
 import { UnreadableFileError } from "@/integrations/text-extraction/unreadable-file-error";
 
 export interface ProcessingFailure {

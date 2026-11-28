@@ -1,4 +1,4 @@
-import type { DocumentAnalyzer } from "@/integrations/openai/openai-analyzer";
+import type { DocumentAnalyzer } from "@/integrations/ai/ai-analyzer";
 import {
   extractText,
   type DocumentFormat,

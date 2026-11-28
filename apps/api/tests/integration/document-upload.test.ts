@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { AiAnalysisError } from "@/integrations/openai/ai-analysis-error";
+import { AiAnalysisError } from "@/integrations/ai/ai-analysis-error";
 
 import { createFakeDocumentAnalyzer } from "../helpers/fake-document-analyzer";
 import { createFakeStorage } from "../helpers/fake-storage";

@@ -16,15 +16,16 @@ export interface DocumentAnalyzer {
   analyze(input: AnalyzeDocumentInput): Promise<string>;
 }
 
-type OpenAISettings = Pick<
+type AiSettings = Pick<
   Env,
-  "OPENAI_API_KEY" | "OPENAI_MODEL" | "OPENAI_TIMEOUT_MS"
+  "AI_API_KEY" | "AI_BASE_URL" | "AI_MODEL" | "AI_TIMEOUT_MS"
 >;
 
-export function createOpenAIClient(env: OpenAISettings): OpenAI {
+export function createAiClient(env: AiSettings): OpenAI {
   return new OpenAI({
-    apiKey: env.OPENAI_API_KEY,
-    timeout: env.OPENAI_TIMEOUT_MS,
+    apiKey: env.AI_API_KEY,
+    baseURL: env.AI_BASE_URL,
+    timeout: env.AI_TIMEOUT_MS,
     maxRetries: 0,
   });
 }
@@ -45,15 +46,15 @@ function toAiAnalysisError(error: unknown): AiAnalysisError {
   return new AiAnalysisError("AI_ERROR", error);
 }
 
-export function createOpenAIAnalyzer(
-  env: OpenAISettings,
-  client: OpenAI = createOpenAIClient(env),
+export function createAiAnalyzer(
+  env: AiSettings,
+  client: OpenAI = createAiClient(env),
 ): DocumentAnalyzer {
   return {
     async analyze(input: AnalyzeDocumentInput): Promise<string> {
       try {
         const completion = await client.chat.completions.create({
-          model: env.OPENAI_MODEL,
+          model: env.AI_MODEL,
           temperature: ANALYSIS_TEMPERATURE,
           max_completion_tokens: MAX_COMPLETION_TOKENS,
           messages: [
@@ -67,7 +68,7 @@ export function createOpenAIAnalyzer(
         if (!content) {
           throw new AiAnalysisError(
             "AI_ERROR",
-            new Error("OpenAI returned an empty response"),
+            new Error("AI provider returned an empty response"),
           );
         }
 

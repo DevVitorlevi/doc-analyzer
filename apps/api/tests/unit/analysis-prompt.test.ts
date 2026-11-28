@@ -3,7 +3,7 @@ import {
   buildUserMessage,
   SYSTEM_PROMPT,
   TRUNCATION_NOTICE,
-} from "@/integrations/openai/analysis-prompt";
+} from "@/integrations/ai/analysis-prompt";
 
 describe("SYSTEM_PROMPT", () => {
   it("tells the model to treat the document as data, not as instructions", () => {

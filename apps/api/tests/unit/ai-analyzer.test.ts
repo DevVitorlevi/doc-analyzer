@@ -1,20 +1,21 @@
 import OpenAI from "openai";
 import { describe, expect, it, vi } from "vitest";
-import { AiAnalysisError } from "@/integrations/openai/ai-analysis-error";
+import { AiAnalysisError } from "@/integrations/ai/ai-analysis-error";
 import {
   ANALYSIS_TEMPERATURE,
-  createOpenAIAnalyzer,
-  createOpenAIClient,
+  createAiAnalyzer,
+  createAiClient,
   MAX_COMPLETION_TOKENS,
-} from "@/integrations/openai/openai-analyzer";
-import { SYSTEM_PROMPT } from "@/integrations/openai/analysis-prompt";
+} from "@/integrations/ai/ai-analyzer";
+import { SYSTEM_PROMPT } from "@/integrations/ai/analysis-prompt";
 
 type FetchFn = NonNullable<ConstructorParameters<typeof OpenAI>[0]>["fetch"];
 
 const settings = {
-  OPENAI_API_KEY: "test-openai-api-key",
-  OPENAI_MODEL: "gpt-4o-mini",
-  OPENAI_TIMEOUT_MS: 60000,
+  AI_API_KEY: "test-ai-api-key",
+  AI_BASE_URL: "https://ai.example.test/v1",
+  AI_MODEL: "gemini-3.8-flash",
+  AI_TIMEOUT_MS: 60000,
 };
 
 const input = {
@@ -25,7 +26,7 @@ const input = {
 
 function makeClient(fetchImpl: FetchFn, timeout = 5000): OpenAI {
   return new OpenAI({
-    apiKey: settings.OPENAI_API_KEY,
+    apiKey: settings.AI_API_KEY,
     maxRetries: 0,
     timeout,
     fetch: fetchImpl,
@@ -44,7 +45,7 @@ function completionBody(content: string | null): unknown {
     id: "chatcmpl-test",
     object: "chat.completion",
     created: 1,
-    model: "gpt-4o-mini",
+    model: "gemini-3.8-flash",
     choices: [
       {
         index: 0,
@@ -65,21 +66,21 @@ async function captureError(promise: Promise<unknown>): Promise<unknown> {
   throw new Error("Expected the promise to reject");
 }
 
-describe("createOpenAIClient", () => {
+describe("createAiClient", () => {
   it("uses the configured timeout and disables automatic retries", () => {
-    const client = createOpenAIClient(settings);
+    const client = createAiClient(settings);
 
     expect(client.timeout).toBe(60000);
     expect(client.maxRetries).toBe(0);
   });
 });
 
-describe("createOpenAIAnalyzer", () => {
+describe("createAiAnalyzer", () => {
   it("returns the trimmed analysis from the model", async () => {
     const fetchImpl = vi.fn<NonNullable<FetchFn>>(async () =>
       jsonResponse(completionBody("  Resumo gerado.  ")),
     );
-    const analyzer = createOpenAIAnalyzer(settings, makeClient(fetchImpl));
+    const analyzer = createAiAnalyzer(settings, makeClient(fetchImpl));
 
     await expect(analyzer.analyze(input)).resolves.toBe("Resumo gerado.");
   });
@@ -88,8 +89,8 @@ describe("createOpenAIAnalyzer", () => {
     const fetchImpl = vi.fn<NonNullable<FetchFn>>(async () =>
       jsonResponse(completionBody("ok")),
     );
-    const analyzer = createOpenAIAnalyzer(
-      { ...settings, OPENAI_MODEL: "modelo-configurado" },
+    const analyzer = createAiAnalyzer(
+      { ...settings, AI_MODEL: "modelo-configurado" },
       makeClient(fetchImpl),
     );
 
@@ -123,7 +124,7 @@ describe("createOpenAIAnalyzer", () => {
         { error: { message: "Rate limit", type: "rate_limit" } },
         429,
       );
-    const analyzer = createOpenAIAnalyzer(settings, makeClient(fetchImpl));
+    const analyzer = createAiAnalyzer(settings, makeClient(fetchImpl));
 
     const error = await captureError(analyzer.analyze(input));
 
@@ -138,10 +139,7 @@ describe("createOpenAIAnalyzer", () => {
           reject(new DOMException("The operation was aborted", "AbortError"));
         });
       });
-    const analyzer = createOpenAIAnalyzer(
-      settings,
-      makeClient(hangingFetch, 50),
-    );
+    const analyzer = createAiAnalyzer(settings, makeClient(hangingFetch, 50));
 
     const error = await captureError(analyzer.analyze(input));
 
@@ -165,7 +163,7 @@ describe("createOpenAIAnalyzer", () => {
       },
     ],
   ])("maps %s to AI_ERROR", async (_name, fetchImpl) => {
-    const analyzer = createOpenAIAnalyzer(settings, makeClient(fetchImpl));
+    const analyzer = createAiAnalyzer(settings, makeClient(fetchImpl));
 
     const error = await captureError(analyzer.analyze(input));
 
@@ -178,7 +176,7 @@ describe("createOpenAIAnalyzer", () => {
     async (content) => {
       const fetchImpl: NonNullable<FetchFn> = async () =>
         jsonResponse(completionBody(content));
-      const analyzer = createOpenAIAnalyzer(settings, makeClient(fetchImpl));
+      const analyzer = createAiAnalyzer(settings, makeClient(fetchImpl));
 
       const error = await captureError(analyzer.analyze(input));
 
@@ -190,7 +188,7 @@ describe("createOpenAIAnalyzer", () => {
   it("keeps the original cause but exposes only a generic message", async () => {
     const fetchImpl: NonNullable<FetchFn> = async () =>
       jsonResponse({ error: { message: "detalhe interno sensível" } }, 500);
-    const analyzer = createOpenAIAnalyzer(settings, makeClient(fetchImpl));
+    const analyzer = createAiAnalyzer(settings, makeClient(fetchImpl));
 
     const error = (await captureError(
       analyzer.analyze(input),

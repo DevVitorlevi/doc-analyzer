@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 
-import type { DocumentAnalyzer } from "@/integrations/openai/openai-analyzer";
+import type { DocumentAnalyzer } from "@/integrations/ai/ai-analyzer";
 import type { StorageProvider } from "@/integrations/storage/s3-storage";
 import { createDocumentAnalysisWorker } from "@/modules/documents/document-analysis-worker";
 import { createDocumentRepository } from "@/repositories/document-repository";

@@ -1,5 +1,5 @@
 import type { FastifyBaseLogger } from "fastify";
-import type { DocumentAnalyzer } from "@/integrations/openai/openai-analyzer";
+import type { DocumentAnalyzer } from "@/integrations/ai/ai-analyzer";
 import type { StorageProvider } from "@/integrations/storage/s3-storage";
 import type { DocumentRepository } from "@/repositories/document-repository";
 import { processDocumentAnalysis } from "./document-analysis-processor";

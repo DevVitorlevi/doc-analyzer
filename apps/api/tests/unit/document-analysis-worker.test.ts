@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import type { DocumentAnalyzer } from "@/integrations/openai/openai-analyzer";
+import type { DocumentAnalyzer } from "@/integrations/ai/ai-analyzer";
 import type { StorageProvider } from "@/integrations/storage/s3-storage";
 import { createFakeDocumentRepository } from "../helpers/fake-document-repository";
 import { createDocumentAnalysisWorker } from "@/modules/documents/document-analysis-worker";
@@ -27,14 +27,18 @@ async function setup(options?: {
     putObject: vi.fn(),
     getObject: options?.storageError
       ? vi.fn().mockRejectedValue(new Error("B2 indisponível"))
-      : vi.fn().mockResolvedValue(Buffer.from("Conteúdo do documento para análise.")),
+      : vi
+          .fn()
+          .mockResolvedValue(
+            Buffer.from("Conteúdo do documento para análise."),
+          ),
     getPresignedReadUrl: vi.fn(),
     deleteObject: vi.fn(),
   } as unknown as StorageProvider;
 
   const analyzer = {
     analyze: options?.analyzerError
-      ? vi.fn().mockRejectedValue(new Error("OpenAI indisponível"))
+      ? vi.fn().mockRejectedValue(new Error("IA indisponível"))
       : vi.fn().mockResolvedValue("Análise concluída."),
   } as unknown as DocumentAnalyzer;
 

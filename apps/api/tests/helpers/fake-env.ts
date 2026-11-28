@@ -24,7 +24,7 @@ export function makeTestEnv(
     S3_SECRET_ACCESS_KEY: "test-secret-access-key",
     S3_BUCKET: "test-bucket",
 
-    OPENAI_API_KEY: "test-openai-api-key",
+    AI_API_KEY: "test-ai-api-key",
 
     ...overrides,
   };

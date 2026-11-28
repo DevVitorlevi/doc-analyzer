@@ -17,9 +17,9 @@ import { createDocumentService } from "@/modules/documents/documents-service";
 import { createDocumentDeletionWorker } from "@/modules/documents/document-deletion-worker";
 import { createDocumentAnalysisWorker } from "@/modules/documents/document-analysis-worker";
 import {
-  createOpenAIAnalyzer,
+  createAiAnalyzer,
   type DocumentAnalyzer,
-} from "@/integrations/openai/openai-analyzer";
+} from "@/integrations/ai/ai-analyzer";
 import {
   createS3Storage,
   type StorageProvider,
@@ -102,7 +102,7 @@ export async function buildApp(
 
   const storage = options.storage ?? createS3Storage(env);
   const documents = createDocumentRepository(prisma);
-  const analyzer = options.documentAnalyzer ?? createOpenAIAnalyzer(env);
+  const analyzer = options.documentAnalyzer ?? createAiAnalyzer(env);
 
   const documentService = createDocumentService({
     documents,

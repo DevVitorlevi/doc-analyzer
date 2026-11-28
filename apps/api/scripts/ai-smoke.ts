@@ -1,6 +1,6 @@
 import { loadEnv } from "../src/config/env";
-import { createOpenAIAnalyzer } from "../src/integrations/openai/openai-analyzer";
-import { AiAnalysisError } from "../src/integrations/openai/ai-analysis-error";
+import { createAiAnalyzer } from "../src/integrations/ai/ai-analyzer";
+import { AiAnalysisError } from "../src/integrations/ai/ai-analysis-error";
 
 function log(message: string): void {
   process.stdout.write(`${message}\n`);
@@ -8,7 +8,7 @@ function log(message: string): void {
 
 async function main(): Promise<void> {
   const env = loadEnv();
-  const analyzer = createOpenAIAnalyzer(env);
+  const analyzer = createAiAnalyzer(env);
 
   const analysis = await analyzer.analyze({
     instruction: "Resuma o documento em uma frase.",

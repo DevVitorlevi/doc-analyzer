@@ -32,9 +32,13 @@ const envSchema = z.object({
   S3_SECRET_ACCESS_KEY: z.string().min(1),
   S3_BUCKET: z.string().min(1),
 
-  OPENAI_API_KEY: z.string().min(1),
-  OPENAI_MODEL: z.string().min(1).default("gpt-4o-mini"),
-  OPENAI_TIMEOUT_MS: z.coerce.number().int().positive().default(60000),
+  AI_API_KEY: z.string().min(1),
+  AI_BASE_URL: z
+    .string()
+    .url()
+    .default("https://generativelanguage.googleapis.com/v1beta/openai/"),
+  AI_MODEL: z.string().min(1).default("gemini-3.8-flash"),
+  AI_TIMEOUT_MS: z.coerce.number().int().positive().default(60000),
 
   MAX_FILE_SIZE_MB: z.coerce.number().positive().default(10),
   MAX_TEXT_CHARS: z.coerce.number().int().positive().default(60000),

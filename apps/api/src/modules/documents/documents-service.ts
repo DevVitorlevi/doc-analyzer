@@ -4,7 +4,7 @@ import type { FastifyBaseLogger } from "fastify";
 
 import type { Document as DocumentRecord } from "@prisma/client";
 
-import type { DocumentAnalyzer } from "@/integrations/openai/openai-analyzer";
+import type { DocumentAnalyzer } from "@/integrations/ai/ai-analyzer";
 
 import type { StorageProvider } from "@/integrations/storage/s3-storage";
 
@@ -15,7 +15,6 @@ import type { DocumentRepository } from "@/repositories/document-repository";
 import { AppError } from "@/shared/errors/app-error";
 
 import { detectFileType, sanitizeFileName } from "./file-validation";
-
 
 export interface DocumentServiceDeps {
   documents: DocumentRepository;
@@ -159,11 +158,7 @@ export function createDocumentService(deps: DocumentServiceDeps) {
     const updated = await deps.documents.findByIdForUser(id, userId);
 
     if (!updated) {
-      throw new AppError(
-        "NOT_FOUND",
-        "Documento não encontrado.",
-        404,
-      );
+      throw new AppError("NOT_FOUND", "Documento não encontrado.", 404);
     }
 
     return updated;

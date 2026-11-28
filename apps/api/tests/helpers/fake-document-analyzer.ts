@@ -1,7 +1,7 @@
 import type {
   AnalyzeDocumentInput,
   DocumentAnalyzer,
-} from "@/integrations/openai/openai-analyzer";
+} from "@/integrations/ai/ai-analyzer";
 
 const DEFAULT_RESPONSE = "Análise de teste.";
 
