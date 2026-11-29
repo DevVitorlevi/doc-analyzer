@@ -94,13 +94,7 @@ function renderPage() {
 }
 
 async function openAnalysis(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(await screen.findByRole("checkbox", { name: /Contrato/ }));
-  await user.click(
-    screen.getByRole("button", { name: "1 documento selecionado" }),
-  );
-  await user.click(
-    await screen.findByRole("menuitem", { name: "Visualizar análise" }),
-  );
+  await user.click(await screen.findByRole("button", { name: /Contrato/ }));
 
   return screen.findByRole("dialog", { name: MODAL_TITLE });
 }

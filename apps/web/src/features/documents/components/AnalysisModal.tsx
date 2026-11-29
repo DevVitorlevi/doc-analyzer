@@ -1,90 +1,65 @@
-import { useEffect, useId, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { Check, CircleAlert, Copy } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
-  DialogHeader,
+  DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import {
+  formatDate,
+  formatSize,
+  mimeToLabel,
+} from "@/features/documents/utils/format";
 import { getErrorMessage } from "@/lib/errors";
-import { formatSize, mimeToExt, mimeToLabel } from "@/features/documents/utils/format";
 import { ApiError } from "@/lib/http";
+import { cn } from "@/lib/utils";
 
 import { DOCUMENTS_QUERY_KEY, useDocument, useRetryDocument } from "../queries";
 import { notifyUploadError, notifyUploadResult } from "../upload-feedback";
 
 import AnalysisFailureBlock from "./AnalysisFailureBlock";
+import StatusBadge from "./StatusBadge";
 
 const MODAL_TITLE = "Análise da IA";
-const TITLE_LABEL = "Título";
-const ANALYSIS_LABEL = "Análise da IA";
+const MODAL_DESCRIPTION = "Resultado da análise do documento selecionado.";
 const LOADING_LABEL = "Carregando análise...";
-const PROCESSING_LABEL = "Processando";
+const PROCESSING_MESSAGE =
+  "Estamos analisando seu documento. Você pode fechar esta janela: avisaremos quando terminar.";
+const TRUNCATED_MESSAGE =
+  "Documento extenso: a análise considerou apenas parte do texto.";
+const COPY_LABEL = "Copiar análise";
+const COPIED_LABEL = "Copiado";
+const COPY_ERROR_MESSAGE = "Não foi possível copiar a análise.";
+const COPIED_RESET_MS = 2000;
 const METADATA_SEPARATOR = " · ";
 const NOT_FOUND_STATUS = 404;
 const CONFLICT_STATUS = 409;
 
-const LABEL_CLASS = "text-md px-3 font-medium text-text-primary";
-
-interface DocumentInfoBlockProps {
-  mimeType: string;
-  sizeBytes: number;
-}
-
-function DocumentInfoBlock({ mimeType, sizeBytes }: DocumentInfoBlockProps) {
-  const metadata = [formatSize(sizeBytes), mimeToExt(mimeType)]
-    .filter((part) => part !== "")
-    .join(METADATA_SEPARATOR);
-
+function SkeletonLine({ className }: { className: string }) {
   return (
     <div
-      className={[
-        "relative flex h-(--upload-dialog-preview-height) items-center",
-        "justify-center rounded-(--radius-preview-content) bg-preview",
-        "p-(--space-16)",
-      ].join(" ")}
-    >
-      <div
-        className={[
-          "flex h-(--thumbnail-height) w-(--thumbnail-width) shrink-0",
-          "items-center justify-center rounded-(--radius-thumbnail)",
-          "border border-border bg-surface-white",
-        ].join(" ")}
-      >
-        <span
-          aria-hidden="true"
-          className="text-(length:--font-size-secondary-description) font-semibold leading-(--line-height-secondary-description) text-text-secondary"
-        >
-          {mimeToLabel(mimeType)}
-        </span>
-      </div>
-
-      <p className="absolute bottom-(--space-8) left-(--space-16) text-(length:--font-size-secondary-description) leading-(--line-height-secondary-description) text-text-secondary">
-        {metadata}
-      </p>
-    </div>
+      aria-hidden="true"
+      className={cn(
+        "h-4 rounded bg-control-secondary motion-safe:animate-pulse",
+        className,
+      )}
+    />
   );
 }
 
-function AnalysisSkeleton() {
+function ReadingSkeleton() {
   return (
-    <div role="status" className="flex flex-col gap-(--space-16)">
-      <span className="sr-only">{LOADING_LABEL}</span>
-
-      <div
-        aria-hidden="true"
-        className="h-(--upload-dialog-preview-height) rounded-(--radius-preview-content) bg-preview motion-safe:animate-pulse"
-      />
-      <div
-        aria-hidden="true"
-        className="h-10 rounded-(--radius-input) bg-control-secondary motion-safe:animate-pulse"
-      />
-      <div
-        aria-hidden="true"
-        className="h-(--analysis-field-height) rounded-(--radius-input) bg-control-secondary motion-safe:animate-pulse"
-      />
+    <div className="flex flex-col gap-3" aria-hidden="true">
+      <SkeletonLine className="w-full" />
+      <SkeletonLine className="w-11/12" />
+      <SkeletonLine className="w-full" />
+      <SkeletonLine className="w-4/5" />
+      <SkeletonLine className="w-2/3" />
     </div>
   );
 }
@@ -98,12 +73,13 @@ export default function AnalysisModal({
   documentId,
   onClose,
 }: AnalysisModalProps) {
-  const titleId = useId();
-  const analysisLabelId = useId();
   const queryClient = useQueryClient();
   const retryingRef = useRef(false);
 
+  // Mantém o último documento exibido durante a animação de saída,
+  // para o painel não "piscar" para o estado de carregamento ao fechar.
   const [displayedId, setDisplayedId] = useState<string | null>(documentId);
+  const [copied, setCopied] = useState(false);
 
   if (documentId !== null && documentId !== displayedId) {
     setDisplayedId(documentId);
@@ -121,6 +97,16 @@ export default function AnalysisModal({
       void queryClient.invalidateQueries({ queryKey: DOCUMENTS_QUERY_KEY });
     }
   }, [notFound, queryClient]);
+
+  useEffect(() => {
+    if (!copied) {
+      return;
+    }
+
+    const timer = window.setTimeout(() => setCopied(false), COPIED_RESET_MS);
+
+    return () => window.clearTimeout(timer);
+  }, [copied]);
 
   const errorMessage =
     query.error instanceof ApiError
@@ -164,6 +150,27 @@ export default function AnalysisModal({
     });
   }
 
+  async function handleCopy(text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+    } catch {
+      toast.error(COPY_ERROR_MESSAGE);
+    }
+  }
+
+  const data = query.isSuccess ? query.data : null;
+  const metadata =
+    data === null
+      ? ""
+      : [
+          mimeToLabel(data.mimeType),
+          formatSize(data.sizeBytes),
+          formatDate(data.createdAt),
+        ]
+          .filter((part) => part !== "")
+          .join(METADATA_SEPARATOR);
+
   return (
     <Dialog
       open={documentId !== null}
@@ -174,109 +181,125 @@ export default function AnalysisModal({
       }}
     >
       <DialogContent
-        aria-describedby={undefined}
+        side="right"
         closeDisabled={isRetrying}
         onOpenAutoFocus={(event) => {
           event.preventDefault();
           (event.currentTarget as HTMLElement).focus();
         }}
       >
-        <DialogHeader>
-          <DialogTitle className="text-(length:--font-size-dialog-title) font-medium leading-(--line-height-dialog-title) text-text-primary">
+        <header className="flex flex-col gap-3 border-b border-border px-6 pt-6 pb-5 pr-16 2xl:px-10 2xl:pt-8 2xl:pb-6">
+          <DialogTitle className="text-sm font-medium text-text-secondary 2xl:text-base">
             {MODAL_TITLE}
           </DialogTitle>
-        </DialogHeader>
+          <DialogDescription className="sr-only">
+            {MODAL_DESCRIPTION}
+          </DialogDescription>
 
-        {query.isError && (
-          <p
-            role="alert"
-            className="px-3 py-8 text-center text-(length:--font-size-empty-description) leading-(--line-height-empty-description) text-text-primary"
-          >
-            {errorMessage}
-          </p>
-        )}
+          {query.isPending && (
+            <div aria-hidden="true" className="flex flex-col gap-3">
+              <div className="h-8 w-3/4 rounded bg-control-secondary motion-safe:animate-pulse" />
+              <SkeletonLine className="w-1/2" />
+            </div>
+          )}
 
-        {query.isPending && <AnalysisSkeleton />}
+          {data !== null && (
+            <>
+              <h3 className="font-display text-2xl leading-tight font-medium text-balance wrap-break-word text-text-primary 2xl:text-4xl">
+                {data.title}
+              </h3>
 
-        {query.isSuccess && (
-          <div className="flex flex-col gap-(--space-16)">
-            <DocumentInfoBlock
-              mimeType={query.data.mimeType}
-              sizeBytes={query.data.sizeBytes}
-            />
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                <StatusBadge status={data.status} />
+                <p className="text-sm text-text-secondary 2xl:text-base">
+                  {metadata}
+                </p>
+              </div>
+            </>
+          )}
+        </header>
 
-            <div className="flex flex-col gap-(--space-8)">
-              <div className="flex flex-col gap-1">
-                <label htmlFor={titleId} className={LABEL_CLASS}>
-                  {TITLE_LABEL}
-                </label>
-                <Input
-                  id={titleId}
-                  readOnly
-                  value={query.data.title}
-                  className="border-none text-md min-h-10"
-                />
+        <div className="flex flex-col gap-6 px-6 py-6 2xl:px-10 2xl:py-8">
+          {query.isError && (
+            <p
+              role="alert"
+              className="py-8 text-center text-base leading-6 text-text-primary 2xl:text-lg"
+            >
+              {errorMessage}
+            </p>
+          )}
+
+          {query.isPending && (
+            <div role="status">
+              <span className="sr-only">{LOADING_LABEL}</span>
+              <ReadingSkeleton />
+            </div>
+          )}
+
+          {data?.status === "COMPLETED" && (
+            <>
+              {data.truncated && (
+                <p className="flex items-start gap-3 rounded-xl border border-highlight bg-highlight/20 p-4 text-sm leading-6 text-text-primary 2xl:text-base">
+                  <CircleAlert
+                    aria-hidden="true"
+                    className="mt-0.5 size-5 shrink-0"
+                  />
+                  {TRUNCATED_MESSAGE}
+                </p>
+              )}
+
+              <div className="flex justify-end">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => void handleCopy(data.analysis ?? "")}
+                  className="min-h-10 cursor-pointer gap-2 px-4 2xl:min-h-11 2xl:text-base"
+                >
+                  {copied ? (
+                    <Check aria-hidden="true" className="size-4 shrink-0" />
+                  ) : (
+                    <Copy aria-hidden="true" className="size-4 shrink-0" />
+                  )}
+                  <span aria-live="polite">
+                    {copied ? COPIED_LABEL : COPY_LABEL}
+                  </span>
+                </Button>
               </div>
 
-              {renderStatusContent()}
+              <div
+                role="region"
+                aria-label={MODAL_TITLE}
+                tabIndex={0}
+                className={cn(
+                  "max-w-[65ch] font-display text-lg leading-8 whitespace-pre-wrap",
+                  "wrap-break-word text-text-primary 2xl:text-xl 2xl:leading-9",
+                  "rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4",
+                  "focus-visible:outline-primary",
+                )}
+              >
+                {data.analysis ?? ""}
+              </div>
+            </>
+          )}
+
+          {data?.status === "FAILED" && (
+            <AnalysisFailureBlock
+              errorCode={data.errorCode}
+              isRetrying={isRetrying}
+              onRetry={handleRetry}
+            />
+          )}
+
+          {data?.status === "PROCESSING" && (
+            <div role="status" className="flex flex-col gap-5">
+              <p className="text-base leading-6 text-text-secondary 2xl:text-lg">
+                {PROCESSING_MESSAGE}
+              </p>
+              <ReadingSkeleton />
             </div>
-          </div>
-        )}
+          )}
+        </div>
       </DialogContent>
     </Dialog>
   );
-
-  function renderStatusContent() {
-    if (!query.isSuccess) {
-      return null;
-    }
-
-    const { status, analysis, errorCode } = query.data;
-
-    switch (status) {
-      case "COMPLETED":
-        return (
-          <div className="flex flex-col gap-1">
-            <p id={analysisLabelId} className={LABEL_CLASS}>
-              {ANALYSIS_LABEL}
-            </p>
-            <div
-              role="region"
-              aria-labelledby={analysisLabelId}
-              tabIndex={0}
-              className={[
-                "h-(--analysis-field-height) w-full overflow-y-auto",
-                "rounded-(--radius-input) bg-control-secondary px-4 py-2",
-                "whitespace-pre-wrap wrap-break-word text-md text-text-primary",
-                "focus-visible:outline-2 focus-visible:outline-offset-2",
-                "focus-visible:outline-(--color-primary-action)",
-              ].join(" ")}
-            >
-              {analysis ?? ""}
-            </div>
-          </div>
-        );
-      case "FAILED":
-        return (
-          <AnalysisFailureBlock
-            errorCode={errorCode}
-            isRetrying={isRetrying}
-            onRetry={handleRetry}
-          />
-        );
-      case "PROCESSING":
-        return (
-          <p
-            role="status"
-            className="rounded-(--radius-input) bg-control-secondary px-4 py-3 text-md text-text-secondary"
-          >
-            {PROCESSING_LABEL}
-          </p>
-        );
-      default: {
-        const unreachable: never = status;
-        return unreachable;
-      }
-    }
-  }
 }

@@ -40,13 +40,7 @@ function useList(onCall?: () => void) {
 }
 
 async function openAnalysis(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(await screen.findByRole("checkbox", { name: /Contrato/ }));
-  await user.click(
-    screen.getByRole("button", { name: "1 documento selecionado" }),
-  );
-  await user.click(
-    await screen.findByRole("menuitem", { name: "Visualizar análise" }),
-  );
+  await user.click(await screen.findByRole("button", { name: /Contrato/ }));
 }
 
 describe("DocumentsPage — modal de análise", () => {
@@ -66,9 +60,9 @@ describe("DocumentsPage — modal de análise", () => {
     expect(
       await screen.findByRole("dialog", { name: MODAL_TITLE }),
     ).toBeInTheDocument();
-    expect(await screen.findByLabelText("Título")).toHaveValue(
-      "Contrato de locação",
-    );
+    expect(
+      await screen.findByRole("heading", { name: "Contrato de locação" }),
+    ).toBeInTheDocument();
 
     const analysis = screen.getByRole("region", { name: "Análise da IA" });
 
@@ -160,7 +154,7 @@ describe("DocumentsPage — modal de análise", () => {
     renderWithProviders(<DocumentsPage />);
 
     await openAnalysis(user);
-    await screen.findByLabelText("Título");
+    await screen.findByRole("heading", { name: "Contrato de locação" });
     await user.keyboard("{Escape}");
 
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
