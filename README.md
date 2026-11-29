@@ -1,5 +1,23 @@
 # Doc Analyzer
 
+[![React](https://img.shields.io/badge/React-61DAFB?logo=react&logoColor=black)](https://react.dev)
+[![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
+[![Vite](https://img.shields.io/badge/Vite-646CFF?logo=vite&logoColor=white)](https://vitejs.dev)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-06B6D4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
+![Radix UI](https://img.shields.io/badge/Radix_UI-161618?logo=radixui&logoColor=white)
+![TanStack Query](https://img.shields.io/badge/TanStack_Query-FF4154?logo=reactquery&logoColor=white)
+
+![Node.js](https://img.shields.io/badge/Node.js-339933?logo=nodedotjs&logoColor=white)
+![Fastify](https://img.shields.io/badge/Fastify-000000?logo=fastify&logoColor=white)
+![Prisma](https://img.shields.io/badge/Prisma-2D3748?logo=prisma&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)
+![Google OAuth](https://img.shields.io/badge/Google_OAuth_2.0-4285F4?logo=google&logoColor=white)
+![Backblaze B2](https://img.shields.io/badge/Backblaze_B2-E21E29?logo=backblaze&logoColor=white)
+
+![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
+![Vitest](https://img.shields.io/badge/Vitest-6E9F18?logo=vitest&logoColor=white)
+![Playwright](https://img.shields.io/badge/Playwright-2EAD33?logo=playwright&logoColor=white)
+
 Aplicação web full-stack para autenticação com Google OAuth 2.0, envio e gerenciamento de documentos (`PDF`, `DOCX` e `TXT`), extração de texto e análise orientada por instruções do usuário utilizando Inteligência Artificial (Google Gemini, `gemini-3.5-flash-lite`). A aplicação utiliza PostgreSQL para persistência, Backblaze B2 para armazenamento privado de arquivos e filas persistentes com workers para processamento assíncrono de análises e exclusões.
 
 ---
@@ -38,8 +56,11 @@ O usuário pode enviar documentos, informar uma instrução sobre o tipo de aná
 - Validação de formato e tamanho dos arquivos.
 - Extração de texto dos documentos enviados.
 - Análise de conteúdo por meio de um provedor de IA configurável (Google Gemini por padrão).
+- Análise exibida em texto simples, sem Markdown, com listas organizadas.
 - Instruções personalizadas para orientar a análise.
 - Listagem e visualização dos documentos.
+- Busca por título e filtro por status na listagem.
+- Aviso quando um documento termina de ser processado.
 - Pré-visualização da capa de arquivos PDF no cliente.
 - Reprocessamento de documentos com falha.
 - Exclusão individual e múltipla de documentos.
@@ -249,22 +270,26 @@ Responsável pelo gerenciamento de documentos:
 - `types.ts`: tipos e contratos utilizados na feature.
 - `api.ts`: comunicação com os endpoints de documentos.
 - `queries.ts`: consultas e mutações do TanStack Query.
-- Hooks de seleção, picker, drag-and-drop e exclusão.
+- `upload-feedback.ts` e `delete-feedback.ts`: notificações de resultado.
+- `hooks/`: seleção de arquivo (`use-file-picker`), drag-and-drop (`use-file-drop`), exclusão (`use-delete-documents`), capa de PDF (`use-pdf-cover`) e aviso de fim de processamento (`use-processing-notifications`).
+- `utils/`: validação de arquivos, formatação, filtro da listagem, geração da capa de PDF e regras do formulário de upload.
 - `DocumentsPage.tsx`: página principal de documentos.
 - `DocumentsEmptyState`: estado vazio.
-- `DocumentGrid`: grade de documentos.
-- `DocumentCard`: apresentação individual.
+- `DocumentsToolbar`: busca por título e filtro por status.
+- `DocumentList` e `DocumentRow`: listagem e linha de cada documento.
+- `StatusBadge`: indicador de status.
 - `SelectionBar`: ações dos itens selecionados.
-- `UploadModal`: envio de documentos.
-- `AnalysisModal`: visualização da análise.
+- `UploadModal` e `UploadForm`: envio de documentos.
+- `AnalysisModal` e `AnalysisFailureBlock`: visualização da análise e da falha.
 - `ConfirmDeleteDialog`: confirmação de exclusão.
-- `FilePreviewBlock`: apresentação das informações e prévia do arquivo.
+- `FilePreviewBlock`: informações e prévia do arquivo.
 
 **`src/components/`**
 
 Contém componentes compartilhados da aplicação:
 
 - `layout/`: estrutura visual, como `AppShell` e `Sidebar`.
+- `brand/`: identidade visual, como o `LogoMark`.
 - `ui/`: componentes de interface baseados e adaptados de Radix UI.
 
 **`src/lib/`**
@@ -273,9 +298,6 @@ Concentra funcionalidades reutilizáveis:
 
 - `http.ts`: cliente HTTP, `ApiError`, envio de credenciais e tratamento de respostas.
 - `errors.ts`: conversão de códigos de erro em mensagens amigáveis em português.
-- `format.ts`: formatação de dados.
-- `file-validation.ts`: validações de arquivos.
-- `pdf-cover.ts`: geração da capa de PDF no cliente.
 - `utils.ts`: funções auxiliares.
 
 ### 4.3. Comunicação com a API
@@ -297,7 +319,8 @@ Quando uma resposta `401` indica expiração de sessão, o frontend limpa o esta
 - Drag-and-drop.
 - Validação preliminar de formato e tamanho.
 - Upload com título e instrução obrigatórios.
-- Listagem em grade.
+- Listagem em lista, com busca por título (sem diferenciar acentos) e filtro por status.
+- Aviso quando um documento termina de processar.
 - Seleção individual e múltipla.
 - Visualização da análise.
 - Reprocessamento de documentos com falha.
@@ -409,6 +432,10 @@ Pontos de atenção:
 
 O script `npm run smoke:ai -w apps/api` valida a configuração com uma chamada real ao provedor.
 
+#### Formato da resposta
+
+A análise é salva e exibida como texto simples, sem Markdown nem LaTeX. O prompt do sistema pede esse formato (títulos curtos, listas com `•` e `–`, símbolos como ℝ, √ e ≤), e o `format-analysis.ts` limpa o que o modelo ainda enviar em Markdown (asteriscos, cerquilhas, crases e expressões entre `$`). Valores monetários, como `R$ 100`, não são alterados. A limpeza ocorre quando a análise é gerada, então análises antigas continuam como foram salvas até serem reprocessadas.
+
 ---
 
 ## 6. Banco de Dados e Persistência
@@ -475,7 +502,7 @@ Além dos metadados e resultados da análise, o modelo `Document` possui campos 
 
 A tabela também possui um índice composto para auxiliar a consulta dos documentos elegíveis para processamento:
 
-`documents_deletion_queue_idx`
+`documents_status_deletionNextAttemptAt_deletionLeaseUntil_idx`
 
 Esse índice considera o status, o próximo horário de tentativa e a validade do lease.
 
@@ -490,7 +517,7 @@ A análise também utiliza uma fila persistida no próprio registro `Document`:
 | `analysisAttempts` | Quantidade de tentativas de processamento |
 | `analysisError` | Último erro operacional registrado |
 
-O índice `documents_analysis_queue_idx` auxilia a busca de documentos `PROCESSING` elegíveis, considerando o próximo horário de tentativa e a validade do lease.
+O índice `documents_status_analysisNextAttemptAt_analysisLeaseUntil_idx` auxilia a busca de documentos `PROCESSING` elegíveis, considerando o próximo horário de tentativa e a validade do lease.
 
 ### 6.6. Ambientes de banco de dados
 
@@ -625,11 +652,11 @@ O backend utiliza operações compatíveis com S3 para:
 
 ### 8.5. Presigned URLs
 
-O acesso a arquivos privados pode utilizar URLs pré-assinadas.
+O acesso a arquivos privados utiliza URLs pré-assinadas. O endpoint `GET /documents/:id` devolve, junto com os detalhes e a análise, um `fileUrl` temporário para o arquivo original.
 
 Essas URLs concedem acesso temporário ao objeto sem tornar o bucket público ou disponibilizar as credenciais de armazenamento ao frontend.
 
-A validade padrão documentada é de `300` segundos.
+A validade padrão é de `300` segundos.
 
 Boas práticas:
 
@@ -830,7 +857,7 @@ A especificação contratual da API está disponível em:
 | `POST` | `/auth/logout` | Cookie | Encerra a sessão |
 | `POST` | `/documents` | Cookie | Envia documento e agenda a análise |
 | `GET` | `/documents` | Cookie | Lista documentos do usuário |
-| `GET` | `/documents/:id` | Cookie | Consulta detalhes e análise |
+| `GET` | `/documents/:id` | Cookie | Consulta detalhes, análise e link temporário do arquivo |
 | `POST` | `/documents/:id/retry` | Cookie | Reprocessa documento com falha |
 | `DELETE` | `/documents/:id` | Cookie | Solicita exclusão do documento |
 
@@ -882,7 +909,7 @@ Seleção de arquivo → validação → preenchimento dos campos → `POST /doc
 
 **Listagem**
 
-`GET /documents` → consulta dos documentos do usuário → apresentação na grade.
+`GET /documents` → consulta dos documentos do usuário → apresentação na lista.
 
 **Visualização**
 
@@ -940,6 +967,8 @@ cp apps/web/.env.example apps/web/.env
 
 Preencha as variáveis necessárias de acordo com os exemplos e descrições da seção de variáveis de ambiente.
 
+Para executar os testes de integração, crie também o arquivo `.env.test` (veja a seção 13.2).
+
 Para gerar a chave de IA, acesse o Google AI Studio, abra a página de chaves de API e crie uma nova chave. Cole o valor em `AI_API_KEY`.
 
 Não versione arquivos `.env` reais.
@@ -965,13 +994,21 @@ npx prisma migrate dev --schema apps/api/prisma/schema.prisma
 
 O comando de migração aplica as migrações pendentes ao banco configurado em `DATABASE_URL`.
 
-### 11.7. Validar a integração com a IA (opcional)
+### 11.7. Validar as integrações (opcional)
+
+Para validar a integração com a IA:
 
 ```bash
 npm run smoke:ai -w apps/api
 ```
 
 O script faz uma chamada real ao provedor configurado e confirma que a análise retorna conteúdo.
+
+Para validar o armazenamento com uma chamada real ao bucket:
+
+```bash
+npm run smoke:storage -w apps/api
+```
 
 ### 11.8. Executar o backend
 
@@ -1024,7 +1061,7 @@ Os valores abaixo são exemplos ilustrativos. Credenciais reais devem ser config
 | `GOOGLE_CLIENT_ID` | Identificador OAuth do Google | Sim |
 | `GOOGLE_CLIENT_SECRET` | Segredo OAuth do Google | Sim |
 | `GOOGLE_REDIRECT_URI` | Callback OAuth | Sim |
-| `SESSION_SECRET` | Segredo de assinatura da sessão | Sim |
+| `SESSION_SECRET` | Segredo de assinatura da sessão (mínimo de 32 caracteres) | Sim |
 | `S3_ENDPOINT` | Endpoint S3-compatível | Conforme provedor |
 | `S3_REGION` | Região do armazenamento | Sim |
 | `S3_ACCESS_KEY_ID` | Identificador da chave S3 | Sim |
@@ -1035,7 +1072,7 @@ Os valores abaixo são exemplos ilustrativos. Credenciais reais devem ser config
 | `AI_MODEL` | Modelo de IA utilizado | Não (padrão: `gemini-3.5-flash-lite`) |
 | `AI_TIMEOUT_MS` | Timeout da chamada ao provedor de IA | Não (padrão: `60000`) |
 | `MAX_FILE_SIZE_MB` | Limite de tamanho do arquivo | Não |
-| `MAX_TEXT_CHARS` | Limite de caracteres extraídos | Conforme configuração |
+| `MAX_TEXT_CHARS` | Limite de caracteres extraídos do documento | Não (padrão: `60000`) |
 
 Exemplos de valores não secretos:
 
@@ -1090,7 +1127,7 @@ npm run build -w apps/api
 npm run test:unit -w apps/api
 ```
 
-Os testes unitários validam serviços, regras de negócio, repositórios simulados, schemas, o cliente de IA e o processamento das filas de exclusão e análise.
+Os testes unitários validam serviços, regras de negócio, repositórios simulados, schemas, o cliente de IA, a formatação da análise e o processamento das filas de exclusão e análise.
 
 **Testes de integração**
 
@@ -1102,7 +1139,13 @@ npm run test:integration -w apps/api
 
 Os testes de integração utilizam um banco PostgreSQL exclusivo e verificam o comportamento real da API e da persistência.
 
-A configuração deve apontar `TEST_DATABASE_URL` para o banco de testes, nunca para o banco de produção.
+O script lê o arquivo `.env.test` na raiz do projeto. Crie-o antes da primeira execução:
+
+```bash
+echo "TEST_DATABASE_URL=postgresql://doc_analyzer:doc_analyzer@localhost:5433/doc_analyzer_test" > .env.test
+```
+
+Apenas `TEST_DATABASE_URL` é necessária; as demais variáveis utilizam valores de teste. Ela deve apontar para o banco de testes, nunca para o banco de produção.
 
 ### 13.3. Frontend
 
@@ -1176,6 +1219,13 @@ Na validação realizada em 28/11/2026 após a troca do provedor de IA:
 | Typecheck do backend | Aprovado |
 | Testes unitários do backend | 137 aprovados |
 | Smoke test da integração com a IA | Aprovado |
+
+Na validação realizada em 29/11/2026 após a análise em texto simples e o botão de fechar da modal:
+
+| Verificação | Resultado |
+|---|---|
+| Testes unitários do backend | 143 aprovados |
+| Testes do frontend | 210 aprovados |
 
 Os resultados acima representam as execuções registradas para cada alteração, não uma garantia de que todas as suítes do projeto foram executadas novamente após qualquer mudança posterior.
 
@@ -1278,7 +1328,7 @@ Essa decisão reduz os problemas associados ao uso de cookies entre domínios di
 
 O Backblaze B2 foi escolhido por sua compatibilidade com a API S3 e pela possibilidade de integração com o SDK oficial da AWS.
 
-O bucket permanece privado, e o acesso temporário aos arquivos pode ocorrer por URLs pré-assinadas.
+O bucket permanece privado, e o acesso temporário aos arquivos ocorre por URLs pré-assinadas.
 
 ### 15.6. Provedor de IA desacoplado e gratuito
 
