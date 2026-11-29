@@ -33,11 +33,10 @@ function renderSidebar({
 }
 
 describe("Sidebar", () => {
-  it("exibe a identificação do escritório e a navegação", () => {
+  it("exibe a identificação do produto e a navegação", () => {
     renderSidebar();
 
-    expect(screen.getByText("Escritório")).toBeInTheDocument();
-    expect(screen.getByText("Advogados associados")).toBeInTheDocument();
+    expect(screen.getByText("Doc Analyzer")).toBeInTheDocument();
 
     expect(screen.getByRole("link", { name: "Documentos" })).toHaveAttribute(
       "aria-current",

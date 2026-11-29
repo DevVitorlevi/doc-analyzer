@@ -31,8 +31,10 @@ describe("AppShell", () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByText("Escritório")).toBeInTheDocument();
-    expect(screen.getByText("Advogados associados")).toBeInTheDocument();
+    expect(screen.getByText("Doc Analyzer")).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Ir para o conteúdo" }),
+    ).toHaveAttribute("href", "#conteudo");
     expect(screen.getByText("Usuário de Teste")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Sair" })).toBeEnabled();
 
