@@ -213,6 +213,10 @@
     var(--motion-ease-out) both;
   --animate-dialog-out: dialog-out var(--motion-duration-exit)
     var(--motion-ease-in) both;
+  --animate-drawer-in: drawer-in var(--motion-duration-enter)
+    var(--motion-ease-out) both;
+  --animate-drawer-out: drawer-out var(--motion-duration-exit)
+    var(--motion-ease-in) both;
   --animate-menu-in: menu-in var(--motion-duration-enter) var(--motion-ease-out)
     both;
   --animate-menu-out: menu-out var(--motion-duration-exit) var(--motion-ease-in)
@@ -257,6 +261,28 @@
     to {
       opacity: 0;
       transform: scale(0.96);
+    }
+  }
+
+  @keyframes drawer-in {
+    from {
+      opacity: 0.4;
+      transform: translateX(100%);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+
+  @keyframes drawer-out {
+    from {
+      opacity: 1;
+      transform: translateX(0);
+    }
+    to {
+      opacity: 0.4;
+      transform: translateX(100%);
     }
   }
 

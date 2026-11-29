@@ -9,7 +9,8 @@ import DocumentsPage from "./DocumentsPage";
 const API_URL = "http://localhost:3333";
 const EMPTY_TITLE = "Você ainda não tem documentos";
 const EMPTY_DESCRIPTION =
-  "Clique em “Adicionar documento” para enviar um arquivo PDF, DOCX ou TXT.";
+  "Arraste um arquivo para cá ou escolha no computador.";
+const EMPTY_FORMATS = "PDF, DOCX ou TXT, até 10 MB.";
 const ERROR_MESSAGE = "Não foi possível carregar seus documentos.";
 
 const documentListItem = {
@@ -72,6 +73,10 @@ describe("DocumentsPage", () => {
       await screen.findByRole("heading", { name: EMPTY_TITLE }),
     ).toBeInTheDocument();
     expect(screen.getByText(EMPTY_DESCRIPTION)).toBeInTheDocument();
+    expect(screen.getByText(EMPTY_FORMATS)).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Escolher arquivo" }),
+    ).toBeEnabled();
     expect(
       screen.getByRole("button", { name: "Adicionar documento" }),
     ).toBeEnabled();
@@ -167,35 +172,35 @@ describe("DocumentsPage", () => {
 
     expect(await screen.findByText("2 Documentos")).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: /selecionado/ }),
+      screen.queryByText(/selecionado/),
     ).not.toBeInTheDocument();
 
-    const contrato = screen.getByRole("checkbox", { name: "Contrato" });
-    const parecer = screen.getByRole("checkbox", { name: "Parecer" });
+    const contrato = screen.getByRole("checkbox", { name: "Selecionar Contrato" });
+    const parecer = screen.getByRole("checkbox", { name: "Selecionar Parecer" });
 
     await user.click(contrato);
 
-    expect(contrato).toHaveAttribute("aria-checked", "true");
-    expect(parecer).toHaveAttribute("aria-checked", "false");
+    expect(contrato).toBeChecked();
+    expect(parecer).not.toBeChecked();
     expect(
-      screen.getByRole("button", { name: "1 documento selecionado" }),
+      screen.getByText("1 documento selecionado"),
     ).toBeInTheDocument();
 
     await user.click(parecer);
 
     expect(
-      screen.getByRole("button", { name: "2 documentos selecionados" }),
+      screen.getByText("2 documentos selecionados"),
     ).toBeInTheDocument();
 
     await user.click(contrato);
     await user.click(parecer);
 
     expect(
-      screen.queryByRole("button", { name: /selecionado/ }),
+      screen.queryByText(/selecionado/),
     ).not.toBeInTheDocument();
   });
 
-  it("oferece visualizar análise só com um documento selecionado", async () => {
+  it("com vários selecionados oferece excluir e limpar seleção", async () => {
     const user = userEvent.setup();
 
     server.use(
@@ -206,18 +211,19 @@ describe("DocumentsPage", () => {
 
     renderWithProviders(<DocumentsPage />);
 
-    await user.click(await screen.findByRole("checkbox", { name: "Contrato" }));
-    await user.click(screen.getByRole("checkbox", { name: "Parecer" }));
-
     await user.click(
-      screen.getByRole("button", { name: "2 documentos selecionados" }),
+      await screen.findByRole("checkbox", { name: "Selecionar Contrato" }),
     );
+    await user.click(screen.getByRole("checkbox", { name: "Selecionar Parecer" }));
 
+    expect(screen.getByText("2 documentos selecionados")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Excluir" })).toBeEnabled();
+
+    await user.click(screen.getByRole("button", { name: "Limpar seleção" }));
+
+    expect(screen.queryByText(/selecionado/)).not.toBeInTheDocument();
     expect(
-      await screen.findByRole("menuitem", { name: "Excluir documentos" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("menuitem", { name: "Visualizar análise" }),
-    ).not.toBeInTheDocument();
+      screen.getByRole("checkbox", { name: "Selecionar Contrato" }),
+    ).not.toBeChecked();
   });
 });

@@ -3,6 +3,24 @@
 @import "@fontsource-variable/newsreader";
 @import "./tokens.css";
 
+html {
+  color-scheme: light;
+  /* Evita que a barra de seleção fixa cubra o item focado pelo teclado */
+  scroll-padding-bottom: 6rem;
+}
+
+button,
+[role="button"],
+a,
+input,
+select,
+textarea,
+label,
+summary {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: rgb(36 71 214 / 0.12);
+}
+
 body {
   background-color: var(--color-surface);
   color: var(--color-text-primary);

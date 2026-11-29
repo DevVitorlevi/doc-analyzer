@@ -28,16 +28,50 @@ export function DialogOverlay({ className, ...props }: DialogOverlayProps) {
   );
 }
 
+export type DialogSide = "center" | "right";
+
 export type DialogContentProps = ComponentProps<
   typeof DialogPrimitive.Content
 > & {
   closeDisabled?: boolean;
+  /** "center" = janela no meio; "right" = painel lateral que desliza da direita. */
+  side?: DialogSide;
+};
+
+const SIDE_CLASSES: Record<DialogSide, string[]> = {
+  center: [
+    "fixed left-1/2 top-1/2",
+    "z-(--z-index-modal)",
+    "w-[calc(100%-2rem)] max-w-120",
+    "max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain",
+    "-translate-x-1/2 -translate-y-1/2",
+    "rounded-(--radius-dialog)",
+    "border border-border",
+    "bg-surface-white",
+    "p-4 text-text-primary",
+    "shadow-(--shadow-overlay-panel)",
+    "outline-none",
+    "motion-safe:data-[state=open]:animate-dialog-in",
+    "motion-safe:data-[state=closed]:animate-dialog-out",
+  ],
+  right: [
+    "fixed right-0 top-0",
+    "z-(--z-index-modal)",
+    "h-dvh w-full sm:max-w-160 2xl:max-w-3xl overflow-y-auto overscroll-contain",
+    "border-l border-border",
+    "bg-surface-white text-text-primary",
+    "shadow-(--shadow-overlay-panel)",
+    "outline-none",
+    "motion-safe:data-[state=open]:animate-drawer-in",
+    "motion-safe:data-[state=closed]:animate-drawer-out",
+  ],
 };
 
 export function DialogContent({
   className,
   children,
   closeDisabled = false,
+  side = "center",
   ...props
 }: DialogContentProps) {
   return (
@@ -45,24 +79,7 @@ export function DialogContent({
       <DialogOverlay />
 
       <DialogPrimitive.Content
-        className={cn(
-          [
-            "fixed left-1/2 top-1/2",
-            "z-(--z-index-modal)",
-            "w-[calc(100%-2rem)] max-w-120",
-            "max-h-[calc(100dvh-2rem)] overflow-y-auto",
-            "-translate-x-1/2 -translate-y-1/2",
-            "rounded-(--radius-dialog)",
-            "border border-border",
-            "bg-surface",
-            "p-4 text-text-primary",
-            "shadow-(--shadow-overlay-panel)",
-            "outline-none",
-            "motion-safe:data-[state=open]:animate-dialog-in",
-            "motion-safe:data-[state=closed]:animate-dialog-out",
-          ],
-          className,
-        )}
+        className={cn(SIDE_CLASSES[side], className)}
         {...props}
       >
         {children}

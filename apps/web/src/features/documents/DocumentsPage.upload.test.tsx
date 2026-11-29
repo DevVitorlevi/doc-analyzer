@@ -15,7 +15,7 @@ import DocumentsPage from "./DocumentsPage";
 
 const API_URL = API_BASE_URL;
 const FILE_INPUT_LABEL = "Selecionar arquivo";
-const MODAL_TITLE = "Prévia do Documento";
+const MODAL_TITLE = "Novo documento";
 const INSTRUCTION = "Resuma o contrato";
 const DOCUMENT_ID = "00000000-0000-4000-8000-000000000010";
 const SUCCESS_MESSAGE = "Documento analisado com sucesso.";
@@ -97,7 +97,7 @@ async function chooseFileAndFillForm(user: ReturnType<typeof userEvent.setup>) {
   );
 
   await screen.findByRole("dialog", { name: MODAL_TITLE });
-  await user.type(screen.getByLabelText("Instrução para IA"), INSTRUCTION);
+  await user.type(screen.getByLabelText("O que você quer saber?"), INSTRUCTION);
 }
 
 function renderPage() {
@@ -130,12 +130,12 @@ describe("DocumentsPage — envio de documento", () => {
 
     renderPage();
     await chooseFileAndFillForm(user);
-    await user.click(screen.getByRole("button", { name: "Salvar" }));
+    await user.click(screen.getByRole("button", { name: "Analisar documento" }));
 
     expect(await screen.findByText(SUCCESS_MESSAGE)).toBeInTheDocument();
     await expectModalClosed();
     expect(
-      await screen.findByRole("checkbox", { name: "contrato.pdf" }),
+      await screen.findByRole("checkbox", { name: "Selecionar contrato.pdf" }),
     ).toBeInTheDocument();
     expect(screen.queryByText("Falhou")).not.toBeInTheDocument();
   });
@@ -159,7 +159,7 @@ describe("DocumentsPage — envio de documento", () => {
 
     renderPage();
     await chooseFileAndFillForm(user);
-    await user.click(screen.getByRole("button", { name: "Salvar" }));
+    await user.click(screen.getByRole("button", { name: "Analisar documento" }));
 
     expect(await screen.findByText(UNREADABLE_MESSAGE)).toBeInTheDocument();
     await expectModalClosed();
@@ -181,7 +181,7 @@ describe("DocumentsPage — envio de documento", () => {
 
     renderPage();
     await chooseFileAndFillForm(user);
-    await user.click(screen.getByRole("button", { name: "Salvar" }));
+    await user.click(screen.getByRole("button", { name: "Analisar documento" }));
 
     await expectModalClosed();
     expect(await screen.findByText("Processando")).toBeInTheDocument();
@@ -198,16 +198,16 @@ describe("DocumentsPage — envio de documento", () => {
 
     renderPage();
     await chooseFileAndFillForm(user);
-    await user.click(screen.getByRole("button", { name: "Salvar" }));
+    await user.click(screen.getByRole("button", { name: "Analisar documento" }));
 
     expect(await screen.findByText(TOO_LARGE_MESSAGE)).toBeInTheDocument();
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(screen.getByLabelText("Título")).toHaveValue("contrato.pdf");
-    expect(screen.getByLabelText("Instrução para IA")).toHaveValue(INSTRUCTION);
+    expect(screen.getByLabelText("O que você quer saber?")).toHaveValue(INSTRUCTION);
     expect(screen.queryByText(SERVER_DETAIL)).not.toBeInTheDocument();
 
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Salvar" })).toHaveAttribute(
+      expect(screen.getByRole("button", { name: "Analisar documento" })).toHaveAttribute(
         "aria-disabled",
         "false",
       ),
@@ -224,7 +224,7 @@ describe("DocumentsPage — envio de documento", () => {
 
     renderPage();
     await chooseFileAndFillForm(user);
-    await user.click(screen.getByRole("button", { name: "Salvar" }));
+    await user.click(screen.getByRole("button", { name: "Analisar documento" }));
 
     expect(await screen.findByText(UNSUPPORTED_MESSAGE)).toBeInTheDocument();
     expect(screen.getByRole("dialog")).toBeInTheDocument();
@@ -245,21 +245,21 @@ describe("DocumentsPage — envio de documento", () => {
 
     renderPage();
     await chooseFileAndFillForm(user);
-    await user.click(screen.getByRole("button", { name: "Salvar" }));
+    await user.click(screen.getByRole("button", { name: "Analisar documento" }));
 
     expect(await screen.findByText(GENERIC_MESSAGE)).toBeInTheDocument();
     expect(screen.getByRole("dialog")).toBeInTheDocument();
-    expect(screen.getByLabelText("Instrução para IA")).toHaveValue(INSTRUCTION);
+    expect(screen.getByLabelText("O que você quer saber?")).toHaveValue(INSTRUCTION);
 
     shouldFail = false;
 
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Salvar" })).toHaveAttribute(
+      expect(screen.getByRole("button", { name: "Analisar documento" })).toHaveAttribute(
         "aria-disabled",
         "false",
       ),
     );
-    await user.click(screen.getByRole("button", { name: "Salvar" }));
+    await user.click(screen.getByRole("button", { name: "Analisar documento" }));
 
     expect(await screen.findByText(SUCCESS_MESSAGE)).toBeInTheDocument();
     await expectModalClosed();
