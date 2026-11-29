@@ -1,6 +1,7 @@
 import OpenAI from "openai";
 import type { Env } from "@/config/env";
 import { AiAnalysisError } from "./ai-analysis-error";
+import { formatAnalysisText } from "./format-analysis";
 import {
   buildUserMessage,
   SYSTEM_PROMPT,
@@ -63,7 +64,9 @@ export function createAiAnalyzer(
           ],
         });
 
-        const content = completion.choices[0]?.message.content?.trim();
+        const content = formatAnalysisText(
+          completion.choices[0]?.message.content ?? "",
+        );
 
         if (!content) {
           throw new AiAnalysisError(

@@ -1,11 +1,13 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Check, CircleAlert, Copy } from "lucide-react";
+import { Check, CircleAlert, Copy, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import {
+  CLOSE_BUTTON_CLASSES,
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogTitle,
@@ -32,6 +34,7 @@ const PROCESSING_MESSAGE =
   "Estamos analisando seu documento. Você pode fechar esta janela: avisaremos quando terminar.";
 const TRUNCATED_MESSAGE =
   "Documento extenso: a análise considerou apenas parte do texto.";
+const CLOSE_LABEL = "Fechar";
 const COPY_LABEL = "Copiar análise";
 const COPIED_LABEL = "Copiado";
 const COPY_ERROR_MESSAGE = "Não foi possível copiar a análise.";
@@ -75,9 +78,6 @@ export default function AnalysisModal({
 }: AnalysisModalProps) {
   const queryClient = useQueryClient();
   const retryingRef = useRef(false);
-
-  // Mantém o último documento exibido durante a animação de saída,
-  // para o painel não "piscar" para o estado de carregamento ao fechar.
   const [displayedId, setDisplayedId] = useState<string | null>(documentId);
   const [copied, setCopied] = useState(false);
 
@@ -181,7 +181,7 @@ export default function AnalysisModal({
       }}
     >
       <DialogContent
-        closeDisabled={isRetrying}
+        hideCloseButton
         className="max-w-3xl p-0 2xl:max-w-4xl"
         onOpenAutoFocus={(event) => {
           event.preventDefault();
@@ -189,6 +189,17 @@ export default function AnalysisModal({
         }}
       >
         <header className="sticky top-0 z-10 flex flex-col gap-3 border-b border-border bg-surface-white px-6 pt-6 pb-5 pr-16 2xl:px-10 2xl:pt-8 2xl:pb-6">
+          <DialogClose
+            aria-label={CLOSE_LABEL}
+            disabled={isRetrying}
+            className={cn(
+              CLOSE_BUTTON_CLASSES,
+              "absolute top-4 right-4 2xl:top-6 2xl:right-6",
+            )}
+          >
+            <X size={20} strokeWidth={2} aria-hidden="true" />
+          </DialogClose>
+
           <DialogTitle className="text-sm font-medium text-text-secondary 2xl:text-base">
             {MODAL_TITLE}
           </DialogTitle>
