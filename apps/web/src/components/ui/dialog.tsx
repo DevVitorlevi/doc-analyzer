@@ -34,7 +34,7 @@ export type DialogContentProps = ComponentProps<
   typeof DialogPrimitive.Content
 > & {
   closeDisabled?: boolean;
-  /** "center" = janela no meio; "right" = painel lateral que desliza da direita. */
+  hideCloseButton?: boolean;
   side?: DialogSide;
 };
 
@@ -67,10 +67,26 @@ const SIDE_CLASSES: Record<DialogSide, string[]> = {
   ],
 };
 
+export const CLOSE_BUTTON_CLASSES = cn([
+  "inline-flex size-9 items-center justify-center",
+  "rounded-md",
+  "text-text-secondary",
+  "transition-colors duration-(--interaction-transition-duration)",
+  "hover:bg-(--color-control-hover)",
+  "active:bg-(--color-control-active)",
+  "focus-visible:outline-2",
+  "focus-visible:outline-offset-2",
+  "focus-visible:outline-(--color-primary-action)",
+  "disabled:pointer-events-none",
+  "disabled:opacity-(--disabled-opacity)",
+  "motion-reduce:transition-none",
+]);
+
 export function DialogContent({
   className,
   children,
   closeDisabled = false,
+  hideCloseButton = false,
   side = "center",
   ...props
 }: DialogContentProps) {
@@ -84,27 +100,15 @@ export function DialogContent({
       >
         {children}
 
-        <DialogPrimitive.Close
-          aria-label="Fechar"
-          disabled={closeDisabled}
-          className={cn([
-            "absolute right-2 top-2",
-            "inline-flex size-9 items-center justify-center",
-            "rounded-md",
-            "text-text-secondary",
-            "transition-colors duration-(--interaction-transition-duration)",
-            "hover:bg-(--color-control-hover)",
-            "active:bg-(--color-control-active)",
-            "focus-visible:outline-2",
-            "focus-visible:outline-offset-2",
-            "focus-visible:outline-(--color-primary-action)",
-            "disabled:pointer-events-none",
-            "disabled:opacity-(--disabled-opacity)",
-            "motion-reduce:transition-none",
-          ])}
-        >
-          <X size={20} strokeWidth={2} aria-hidden="true" />
-        </DialogPrimitive.Close>
+        {!hideCloseButton && (
+          <DialogPrimitive.Close
+            aria-label="Fechar"
+            disabled={closeDisabled}
+            className={cn(CLOSE_BUTTON_CLASSES, "absolute right-2 top-2")}
+          >
+            <X size={20} strokeWidth={2} aria-hidden="true" />
+          </DialogPrimitive.Close>
+        )}
       </DialogPrimitive.Content>
     </DialogPortal>
   );
