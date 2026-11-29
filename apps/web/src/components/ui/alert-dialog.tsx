@@ -20,6 +20,8 @@ export function AlertDialogOverlay({
       className={cn(
         "fixed inset-0 z-(--z-index-modal-scrim)",
         "bg-(--color-modal-scrim)",
+        "motion-safe:data-[state=open]:animate-overlay-in",
+        "motion-safe:data-[state=closed]:animate-overlay-out",
         className,
       )}
       {...props}
@@ -49,10 +51,12 @@ export function AlertDialogContent({
             "-translate-x-1/2 -translate-y-1/2",
             "rounded-(--radius-dialog)",
             "border border-border",
-            "bg-surface",
+            "bg-surface-white",
             "p-6 text-text-primary",
             "shadow-(--shadow-overlay-panel)",
             "outline-none",
+            "motion-safe:data-[state=open]:animate-dialog-in",
+            "motion-safe:data-[state=closed]:animate-dialog-out",
           ],
           className,
         )}
