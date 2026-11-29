@@ -181,14 +181,14 @@ export default function AnalysisModal({
       }}
     >
       <DialogContent
-        side="right"
         closeDisabled={isRetrying}
+        className="max-w-3xl p-0 2xl:max-w-4xl"
         onOpenAutoFocus={(event) => {
           event.preventDefault();
           (event.currentTarget as HTMLElement).focus();
         }}
       >
-        <header className="flex flex-col gap-3 border-b border-border px-6 pt-6 pb-5 pr-16 2xl:px-10 2xl:pt-8 2xl:pb-6">
+        <header className="sticky top-0 z-10 flex flex-col gap-3 border-b border-border bg-surface-white px-6 pt-6 pb-5 pr-16 2xl:px-10 2xl:pt-8 2xl:pb-6">
           <DialogTitle className="text-sm font-medium text-text-secondary 2xl:text-base">
             {MODAL_TITLE}
           </DialogTitle>
@@ -214,90 +214,92 @@ export default function AnalysisModal({
                 <p className="text-sm text-text-secondary 2xl:text-base">
                   {metadata}
                 </p>
+
+                {data.status === "COMPLETED" && (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() => void handleCopy(data.analysis ?? "")}
+                    className="ml-auto min-h-10 cursor-pointer gap-2 px-4 2xl:min-h-11 2xl:text-base"
+                  >
+                    {copied ? (
+                      <Check aria-hidden="true" className="size-4 shrink-0" />
+                    ) : (
+                      <Copy aria-hidden="true" className="size-4 shrink-0" />
+                    )}
+                    <span aria-live="polite">
+                      {copied ? COPIED_LABEL : COPY_LABEL}
+                    </span>
+                  </Button>
+                )}
               </div>
             </>
           )}
         </header>
 
-        <div className="flex flex-col gap-6 px-6 py-6 2xl:px-10 2xl:py-8">
-          {query.isError && (
-            <p
-              role="alert"
-              className="py-8 text-center text-base leading-6 text-text-primary 2xl:text-lg"
-            >
-              {errorMessage}
-            </p>
-          )}
-
-          {query.isPending && (
-            <div role="status">
-              <span className="sr-only">{LOADING_LABEL}</span>
-              <ReadingSkeleton />
-            </div>
-          )}
-
-          {data?.status === "COMPLETED" && (
-            <>
-              {data.truncated && (
-                <p className="flex items-start gap-3 rounded-xl border border-highlight bg-highlight/20 p-4 text-sm leading-6 text-text-primary 2xl:text-base">
-                  <CircleAlert
-                    aria-hidden="true"
-                    className="mt-0.5 size-5 shrink-0"
-                  />
-                  {TRUNCATED_MESSAGE}
-                </p>
-              )}
-
-              <div className="flex justify-end">
-                <Button
-                  type="button"
-                  variant="secondary"
-                  onClick={() => void handleCopy(data.analysis ?? "")}
-                  className="min-h-10 cursor-pointer gap-2 px-4 2xl:min-h-11 2xl:text-base"
-                >
-                  {copied ? (
-                    <Check aria-hidden="true" className="size-4 shrink-0" />
-                  ) : (
-                    <Copy aria-hidden="true" className="size-4 shrink-0" />
-                  )}
-                  <span aria-live="polite">
-                    {copied ? COPIED_LABEL : COPY_LABEL}
-                  </span>
-                </Button>
-              </div>
-
-              <div
-                role="region"
-                aria-label={MODAL_TITLE}
-                tabIndex={0}
-                className={cn(
-                  "max-w-[65ch] font-display text-lg leading-8 whitespace-pre-wrap",
-                  "wrap-break-word text-text-primary 2xl:text-xl 2xl:leading-9",
-                  "rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4",
-                  "focus-visible:outline-primary",
-                )}
+        <div className="px-6 py-6 2xl:px-10 2xl:py-8">
+          <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
+            {query.isError && (
+              <p
+                role="alert"
+                className="py-8 text-center text-base leading-6 text-text-primary 2xl:text-lg"
               >
-                {data.analysis ?? ""}
-              </div>
-            </>
-          )}
-
-          {data?.status === "FAILED" && (
-            <AnalysisFailureBlock
-              errorCode={data.errorCode}
-              isRetrying={isRetrying}
-              onRetry={handleRetry}
-            />
-          )}
-
-          {data?.status === "PROCESSING" && (
-            <div role="status" className="flex flex-col gap-5">
-              <p className="text-base leading-6 text-text-secondary 2xl:text-lg">
-                {PROCESSING_MESSAGE}
+                {errorMessage}
               </p>
-              <ReadingSkeleton />
-            </div>
-          )}
+            )}
+
+            {query.isPending && (
+              <div role="status">
+                <span className="sr-only">{LOADING_LABEL}</span>
+                <ReadingSkeleton />
+              </div>
+            )}
+
+            {data?.status === "COMPLETED" && (
+              <>
+                {data.truncated && (
+                  <p className="flex items-start gap-3 rounded-xl border border-highlight bg-highlight/20 p-4 text-sm leading-6 text-text-primary 2xl:text-base">
+                    <CircleAlert
+                      aria-hidden="true"
+                      className="mt-0.5 size-5 shrink-0"
+                    />
+                    {TRUNCATED_MESSAGE}
+                  </p>
+                )}
+
+                <div
+                  role="region"
+                  aria-label={MODAL_TITLE}
+                  tabIndex={0}
+                  className={cn(
+                    "font-display text-lg leading-8 whitespace-pre-wrap",
+                    "wrap-break-word text-text-primary 2xl:text-xl 2xl:leading-9",
+                    "rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4",
+                    "focus-visible:outline-primary",
+                  )}
+                >
+                  {data.analysis ?? ""}
+                </div>
+              </>
+            )}
+
+            {data?.status === "FAILED" && (
+              <AnalysisFailureBlock
+                errorCode={data.errorCode}
+                isRetrying={isRetrying}
+                onRetry={handleRetry}
+              />
+            )}
+
+            {data?.status === "PROCESSING" && (
+              <div role="status" className="flex flex-col gap-5">
+                <p className="text-base leading-6 text-text-secondary 2xl:text-lg">
+                  {PROCESSING_MESSAGE}
+                </p>
+                <ReadingSkeleton />
+              </div>
+            )}
+          </div>
         </div>
       </DialogContent>
     </Dialog>
