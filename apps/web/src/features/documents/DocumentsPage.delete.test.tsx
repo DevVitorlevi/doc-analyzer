@@ -68,12 +68,7 @@ function renderPage() {
 
 async function openConfirmation(user: ReturnType<typeof userEvent.setup>) {
   await user.click(await screen.findByRole("checkbox", { name: /Contrato/ }));
-  await user.click(
-    screen.getByRole("button", { name: "1 documento selecionado" }),
-  );
-  await user.click(
-    await screen.findByRole("menuitem", { name: "Excluir documentos" }),
-  );
+  await user.click(screen.getByRole("button", { name: "Excluir" }));
 
   return screen.findByRole("alertdialog", { name: CONFIRM_TITLE });
 }
@@ -133,7 +128,7 @@ describe("DocumentsPage — exclusão de um documento", () => {
       expect(screen.queryByRole("checkbox")).not.toBeInTheDocument(),
     );
     expect(
-      screen.queryByRole("button", { name: /selecionado/ }),
+      screen.queryByText(/selecionado/),
     ).not.toBeInTheDocument();
     expect(state.deleteCalls).toBe(1);
   });

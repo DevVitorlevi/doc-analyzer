@@ -114,17 +114,7 @@ async function selectAndOpenConfirmation(
     );
   }
 
-  await user.click(
-    screen.getByRole("button", {
-      name:
-        letters.length === 1
-          ? "1 documento selecionado"
-          : `${letters.length} documentos selecionados`,
-    }),
-  );
-  await user.click(
-    await screen.findByRole("menuitem", { name: "Excluir documentos" }),
-  );
+  await user.click(screen.getByRole("button", { name: "Excluir" }));
 
   return screen.findByRole("alertdialog", { name: title });
 }
@@ -152,8 +142,8 @@ describe("DocumentsPage — exclusão de vários documentos", () => {
       expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
     );
     expect(state.calls).toEqual([]);
-    expect(card("A")).toHaveAttribute("aria-checked", "true");
-    expect(card("B")).toHaveAttribute("aria-checked", "true");
+    expect(card("A")).toBeChecked();
+    expect(card("B")).toBeChecked();
   });
 
   it("exclui em sequência, sem paralelismo, e mostra o toast de sucesso total", async () => {
@@ -185,9 +175,9 @@ describe("DocumentsPage — exclusão de vários documentos", () => {
     expect(
       screen.queryByRole("checkbox", { name: /Contrato B/ }),
     ).not.toBeInTheDocument();
-    expect(card("C")).toHaveAttribute("aria-checked", "false");
+    expect(card("C")).not.toBeChecked();
     expect(
-      screen.queryByRole("button", { name: /selecionado/ }),
+      screen.queryByText(/selecionado/),
     ).not.toBeInTheDocument();
     expect(state.calls).toEqual([ID_A, ID_B]);
     expect(state.maxInFlight).toBe(1);
@@ -222,9 +212,9 @@ describe("DocumentsPage — exclusão de vários documentos", () => {
     expect(
       screen.queryByRole("checkbox", { name: /Contrato C/ }),
     ).not.toBeInTheDocument();
-    expect(card("B")).toHaveAttribute("aria-checked", "true");
+    expect(card("B")).toBeChecked();
     expect(
-      screen.getByRole("button", { name: "1 documento selecionado" }),
+      screen.getByText("1 documento selecionado"),
     ).toBeInTheDocument();
     expect(state.calls).toEqual([ID_A, ID_B, ID_C]);
     expect(state.maxInFlight).toBe(1);
@@ -260,7 +250,9 @@ describe("DocumentsPage — exclusão de vários documentos", () => {
       await screen.findByText("2 documentos excluídos."),
     ).toBeInTheDocument();
     await waitFor(() =>
-      expect(screen.queryByRole("checkbox")).toBeInTheDocument(),
+      expect(
+        screen.queryByRole("checkbox", { name: /Contrato C/ }),
+      ).toBeInTheDocument(),
     );
     expect(
       screen.queryByRole("checkbox", { name: /Contrato B/ }),
@@ -286,10 +278,10 @@ describe("DocumentsPage — exclusão de vários documentos", () => {
         "0 de 2 documentos excluídos. Não foi possível excluir 2.",
       ),
     ).toBeInTheDocument();
-    expect(card("A")).toHaveAttribute("aria-checked", "true");
-    expect(card("B")).toHaveAttribute("aria-checked", "true");
+    expect(card("A")).toBeChecked();
+    expect(card("B")).toBeChecked();
     expect(
-      screen.getByRole("button", { name: "2 documentos selecionados" }),
+      screen.getByText("2 documentos selecionados"),
     ).toBeInTheDocument();
     expect(state.calls).toEqual([ID_A, ID_B]);
   });
