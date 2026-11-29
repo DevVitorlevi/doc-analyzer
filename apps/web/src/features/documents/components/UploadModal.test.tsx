@@ -1,206 +1,122 @@
-import { useRef, useState } from "react";
-import { describe, expect, it } from "vitest";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
 
-import {
-  renderWithProviders,
-  screen,
-  userEvent,
-  waitFor,
-} from "@/test/test-utils";
+import UploadForm from "./UploadForm";
 
-import UploadModal from "./UploadModal";
+const INSTRUCTION_LABEL = "O que você quer saber?";
 
-const OPEN_LABEL = "Abrir modal";
+function renderForm(overrides: Partial<{ isSubmitting: boolean }> = {}) {
+  const onSubmit = vi.fn();
+  const onCancel = vi.fn();
+  const file = new File(["conteudo"], "contrato.txt", { type: "text/plain" });
 
-function makeFile(name: string, size = 34816, type = "application/pdf"): File {
-  const file = new File(["x"], name, { type });
-
-  Object.defineProperty(file, "size", { value: size });
-
-  return file;
-}
-
-function Harness({ file }: { file: File }) {
-  const [chosen, setChosen] = useState<File | null>(null);
-  const openButtonRef = useRef<HTMLButtonElement>(null);
-
-  return (
-    <>
-      <button ref={openButtonRef} type="button" onClick={() => setChosen(file)}>
-        {OPEN_LABEL}
-      </button>
-      <UploadModal
-        file={chosen}
-        onClose={() => setChosen(null)}
-        returnFocusRef={openButtonRef}
-      />
-    </>
+  render(
+    <UploadForm
+      file={file}
+      isSubmitting={overrides.isSubmitting ?? false}
+      onSubmit={onSubmit}
+      onCancel={onCancel}
+    />,
   );
+
+  return { onSubmit, onCancel };
 }
 
-function TwoFilesHarness() {
-  const [chosen, setChosen] = useState<File | null>(null);
-  const openButtonRef = useRef<HTMLButtonElement>(null);
-
-  return (
-    <>
-      <button
-        ref={openButtonRef}
-        type="button"
-        onClick={() => setChosen(makeFile("primeiro.pdf"))}
-      >
-        Abrir primeiro
-      </button>
-      <button type="button" onClick={() => setChosen(makeFile("segundo.pdf"))}>
-        Abrir segundo
-      </button>
-      <UploadModal
-        file={chosen}
-        onClose={() => setChosen(null)}
-        returnFocusRef={openButtonRef}
-      />
-    </>
-  );
-}
-
-async function openModal(file: File) {
-  const user = userEvent.setup();
-
-  renderWithProviders(<Harness file={file} />);
-  await user.click(screen.getByRole("button", { name: OPEN_LABEL }));
-  await screen.findByRole("dialog", { name: "Prévia do Documento" });
-
-  return user;
-}
-
-describe("UploadModal", () => {
-  it("não renderiza o modal sem arquivo escolhido", () => {
-    renderWithProviders(<Harness file={makeFile("contrato.pdf")} />);
-
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-  });
-
-  it("abre com prévia, título pré-preenchido e instrução vazia com placeholder", async () => {
-    await openModal(makeFile("contrato.pdf"));
-
-    expect(screen.getByText("34 KB · .pdf")).toBeInTheDocument();
-    expect(screen.getByLabelText("Título")).toHaveValue("contrato.pdf");
-
-    const instruction = screen.getByLabelText("Instrução para IA");
-
-    expect(instruction).toHaveValue("");
-    expect(instruction).toHaveAttribute(
-      "placeholder",
-      "Como a IA deve analisar este documento",
-    );
-  });
-
-  it("trunca o título pré-preenchido em 120 caracteres", async () => {
-    await openModal(makeFile(`${"a".repeat(130)}.pdf`));
-
-    expect(screen.getByLabelText("Título")).toHaveValue("a".repeat(120));
-  });
-
-  it("instrução vazia mostra erro sob o campo e leva o foco a ele", async () => {
-    const user = await openModal(makeFile("contrato.pdf"));
-
-    await user.click(screen.getByRole("button", { name: "Salvar" }));
-
-    const instruction = screen.getByLabelText("Instrução para IA");
-
-    expect(instruction).toHaveAttribute("aria-invalid", "true");
-    expect(instruction).toHaveAccessibleDescription("Informe uma instrução.");
-    expect(instruction).toHaveFocus();
-    expect(screen.getByLabelText("Título")).toHaveAttribute(
-      "aria-invalid",
-      "false",
-    );
-  });
-
-  it("título vazio mostra erro e o foco vai ao primeiro campo inválido", async () => {
-    const user = await openModal(makeFile("contrato.pdf"));
-
-    await user.clear(screen.getByLabelText("Título"));
-    await user.click(screen.getByRole("button", { name: "Salvar" }));
-
-    const title = screen.getByLabelText("Título");
-
-    expect(title).toHaveAccessibleDescription("Informe um título.");
-    expect(title).toHaveFocus();
-  });
-
-  it("título acima de 120 e instrução acima de 2000 mostram os limites", async () => {
-    const user = await openModal(makeFile("contrato.pdf"));
-
-    const title = screen.getByLabelText("Título");
-    const instruction = screen.getByLabelText("Instrução para IA");
-
-    await user.clear(title);
-    await user.click(title);
-    await user.paste("a".repeat(121));
-    await user.click(instruction);
-    await user.paste("b".repeat(2001));
-    await user.click(screen.getByRole("button", { name: "Salvar" }));
-
-    expect(title).toHaveAccessibleDescription("Máximo de 120 caracteres.");
-    expect(instruction).toHaveAccessibleDescription(
-      "Máximo de 2000 caracteres.",
-    );
-  });
-
-  it("com dados válidos envia o documento e fecha o modal", async () => {
-    const user = await openModal(makeFile("contrato.pdf"));
-
-    await user.type(
-      screen.getByLabelText("Instrução para IA"),
-      "Resuma o contrato",
-    );
-    await user.click(screen.getByRole("button", { name: "Salvar" }));
-
-    await waitFor(() =>
-      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
-    );
-  });
-
-  it("fecha com Esc e devolve o foco ao botão de origem", async () => {
-    const user = await openModal(makeFile("contrato.pdf"));
-
-    await user.keyboard("{Escape}");
-
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-
-    await waitFor(() =>
-      expect(screen.getByRole("button", { name: OPEN_LABEL })).toHaveFocus(),
-    );
-  });
-
-  it("fecha pelo botão Fechar e reabre com o formulário limpo", async () => {
-    const user = await openModal(makeFile("contrato.pdf"));
-
-    await user.type(screen.getByLabelText("Instrução para IA"), "Resuma");
-    await user.click(screen.getByRole("button", { name: "Fechar" }));
-
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: OPEN_LABEL }));
-
-    expect(await screen.findByLabelText("Instrução para IA")).toHaveValue("");
-  });
-});
-
-describe("UploadModal com arquivos diferentes", () => {
-  it("ao reabrir com outro arquivo mostra o título do novo arquivo", async () => {
+describe("UploadForm", () => {
+  it("preenche a instrução ao clicar numa sugestão", async () => {
     const user = userEvent.setup();
 
-    renderWithProviders(<TwoFilesHarness />);
+    renderForm();
 
-    await user.click(screen.getByRole("button", { name: "Abrir primeiro" }));
-    expect(await screen.findByLabelText("Título")).toHaveValue("primeiro.pdf");
+    await user.click(
+      screen.getByRole("button", { name: "Resumir pontos principais" }),
+    );
 
-    await user.keyboard("{Escape}");
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByLabelText(INSTRUCTION_LABEL)).toHaveValue(
+      "Resuma os pontos principais do documento.",
+    );
+    expect(screen.getByLabelText(INSTRUCTION_LABEL)).toHaveFocus();
+  });
 
-    await user.click(screen.getByRole("button", { name: "Abrir segundo" }));
-    expect(await screen.findByLabelText("Título")).toHaveValue("segundo.pdf");
+  it("acrescenta a sugestão em nova linha quando já há texto", async () => {
+    const user = userEvent.setup();
+
+    renderForm();
+
+    await user.type(screen.getByLabelText(INSTRUCTION_LABEL), "Meu texto");
+    await user.click(
+      screen.getByRole("button", { name: "Extrair prazos e valores" }),
+    );
+
+    expect(screen.getByLabelText(INSTRUCTION_LABEL)).toHaveValue(
+      "Meu texto\nListe todos os prazos e valores citados no documento.",
+    );
+  });
+
+  it("só mostra o contador perto do limite de caracteres", async () => {
+    const user = userEvent.setup();
+
+    renderForm();
+
+    const field = screen.getByLabelText(INSTRUCTION_LABEL);
+
+    await user.type(field, "curto");
+    expect(screen.queryByText(/\/2000/)).not.toBeInTheDocument();
+
+    await user.clear(field);
+    await user.click(field);
+    await user.paste("a".repeat(1700));
+
+    expect(screen.getByText("1700/2000")).toBeInTheDocument();
+  });
+
+  it("envia com Ctrl+Enter no campo de instrução", async () => {
+    const user = userEvent.setup();
+    const { onSubmit } = renderForm();
+
+    await user.type(screen.getByLabelText(INSTRUCTION_LABEL), "Resuma");
+    await user.keyboard("{Control>}{Enter}{/Control}");
+
+    expect(onSubmit).toHaveBeenCalledWith({
+      title: "contrato.txt",
+      instruction: "Resuma",
+    });
+  });
+
+  it("mostra o erro e não envia sem instrução", async () => {
+    const user = userEvent.setup();
+    const { onSubmit } = renderForm();
+
+    await user.click(
+      screen.getByRole("button", { name: "Analisar documento" }),
+    );
+
+    expect(screen.getByText("Informe uma instrução.")).toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("aciona onCancel ao clicar em Cancelar", async () => {
+    const user = userEvent.setup();
+    const { onCancel } = renderForm();
+
+    await user.click(screen.getByRole("button", { name: "Cancelar" }));
+
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it("durante o envio desabilita os campos e explica a espera", () => {
+    renderForm({ isSubmitting: true });
+
+    expect(screen.getByLabelText(INSTRUCTION_LABEL)).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Cancelar" })).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: "Resumir pontos principais" }),
+    ).toBeDisabled();
+    expect(
+      screen.getByText(
+        "Analisando seu documento. Isso pode levar alguns instantes.",
+      ),
+    ).toBeInTheDocument();
   });
 });

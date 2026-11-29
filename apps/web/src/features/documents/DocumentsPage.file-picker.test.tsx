@@ -14,7 +14,7 @@ import DocumentsPage from "./DocumentsPage";
 const UNSUPPORTED_MESSAGE = "Formato não suportado. Envie PDF, DOCX ou TXT.";
 const TOO_LARGE_MESSAGE = "O arquivo excede o limite de 10 MB.";
 const FILE_INPUT_LABEL = "Selecionar arquivo";
-const MODAL_TITLE = "Prévia do Documento";
+const MODAL_TITLE = "Novo documento";
 
 function renderPage() {
   return renderWithProviders(

@@ -3,6 +3,7 @@ import { useRef, useState, type RefObject } from "react";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -13,7 +14,9 @@ import type { UploadFormValues } from "../utils/upload-form";
 
 import UploadForm from "./UploadForm";
 
-const MODAL_TITLE = "Prévia do Documento";
+const MODAL_TITLE = "Novo documento";
+const MODAL_DESCRIPTION =
+  "Diga o que a IA deve procurar. Escolha uma sugestão ou escreva do seu jeito.";
 
 interface UploadModalProps {
   file: File | null;
@@ -67,17 +70,20 @@ export default function UploadModal({
       }}
     >
       <DialogContent
-        aria-describedby={undefined}
         closeDisabled={isUploading}
+        className="max-w-136 p-6 2xl:max-w-160 2xl:p-8"
         onCloseAutoFocus={(event) => {
           event.preventDefault();
           returnFocusRef.current?.focus();
         }}
       >
-        <DialogHeader>
-          <DialogTitle className="text-(length:--font-size-dialog-title) font-medium leading-(--line-height-dialog-title) text-text-primary">
+        <DialogHeader className="min-h-0 flex-col items-start gap-1 pb-5">
+          <DialogTitle className="font-display text-2xl font-medium text-text-primary 2xl:text-3xl">
             {MODAL_TITLE}
           </DialogTitle>
+          <DialogDescription className="text-sm text-text-secondary 2xl:text-base">
+            {MODAL_DESCRIPTION}
+          </DialogDescription>
         </DialogHeader>
 
         {displayedFile !== null && (
@@ -85,6 +91,7 @@ export default function UploadModal({
             file={displayedFile}
             isSubmitting={isUploading}
             onSubmit={handleSubmit}
+            onCancel={onClose}
           />
         )}
       </DialogContent>

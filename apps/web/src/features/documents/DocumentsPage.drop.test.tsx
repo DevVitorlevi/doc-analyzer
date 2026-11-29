@@ -8,7 +8,7 @@ import { renderWithProviders, screen } from "@/test/test-utils";
 import DocumentsPage from "./DocumentsPage";
 
 const AREA_LABEL = "Área de documentos";
-const MODAL_TITLE = "Prévia do Documento";
+const MODAL_TITLE = "Novo documento";
 const UNSUPPORTED_MESSAGE = "Formato não suportado. Envie PDF, DOCX ou TXT.";
 const TOO_LARGE_MESSAGE = "O arquivo excede o limite de 10 MB.";
 const MULTIPLE_MESSAGE = "Envie um arquivo por vez.";
